@@ -105,7 +105,9 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_mistake_left -= delta
 	# Once it has been open, the steps before that are past.
-	_looked = _looked or item.is_open or lamp.global_position.y < 1.2
+	var height := lamp.global_position.y
+	_looked = _looked or item.is_open or height < 1.2 \
+			or (height < 1.8 and item.scratches_shown() > 0.5)
 	_rattled = _rattled or item.is_open
 	if driver.in_hand != _had_driver:
 		_had_driver = driver.in_hand

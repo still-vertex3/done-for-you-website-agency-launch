@@ -184,6 +184,14 @@ func rake(light: Vector3) -> void:
 		_reveal(mark, light, 24.0, 34.0)
 
 
+## How plainly the lamp shows the pry marks: 0 = not at all, 1 = fully.
+func scratches_shown() -> float:
+	var shown := 0.0
+	for mark in _pry_marks:
+		shown = maxf(shown, mark.material_override.albedo_color.a)
+	return shown
+
+
 func _reveal(mark: MeshInstance3D, light: Vector3, full: float, none: float) -> void:
 	var up := mark.global_basis.y.normalized()
 	var angle := rad_to_deg(asin(up.dot(mark.global_position.direction_to(light))))
