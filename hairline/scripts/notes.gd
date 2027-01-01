@@ -59,6 +59,8 @@ var _looked := false
 var _rattled := false
 var _missing_heard := false
 var _full_heard := false
+var _opening := false           ## The driver was picked up with the box shut.
+var _had_driver := false
 var _mistake := &""
 var _mistake_left := 0.0
 var _clock := 0.0
@@ -99,8 +101,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	_mistake_left -= delta
-	_looked = _looked or lamp.global_position.y < 1.2
-	_rattled = _rattled or item.is_open  # Once it has been open, that step is past.
+	# Once it has been open, the steps before that are past.
+	_looked = _looked or item.is_open or lamp.global_position.y < 1.2
+	_rattled = _rattled or item.is_open
+	if driver.in_hand != _had_driver:
+		_had_driver = driver.in_hand
+		_opening = _had_driver and not item.is_open
+	_opening = _opening and not item.is_open
 	_lie_at_bottom()
 	var next := _next_step()
 	if next != step:
@@ -122,7 +129,7 @@ func _next_step() -> StringName:
 		return step
 	if hand_off.done:
 		return &"gone_mended" if item.result().connected else &"gone_left"
-	if not _looked and not item.is_open:
+	if not _looked and not item.is_open and not driver.in_hand:
 		return &"lamp"
 	if not _rattled and not item.is_open and item.screw_out == 0.0 and not driver.in_hand:
 		return &"rattle"
@@ -132,7 +139,9 @@ func _next_step() -> StringName:
 		return &"end" if _full_heard else _closing_step()
 	if not _missing_heard:
 		return _closing_step()
-	return _cut_step() if item.is_open else &"choice"
+	if item.is_open:
+		return _cut_step()
+	return &"unscrew" if _opening else &"choice"
 
 
 func _repair_step() -> StringName:

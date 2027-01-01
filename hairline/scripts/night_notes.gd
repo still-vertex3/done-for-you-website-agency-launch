@@ -31,7 +31,9 @@ func _next_step() -> StringName:
 	if hand_off.given:
 		return super()
 	if night.result().works:
-		return &"end" if night.fused[&"cut"] >= 1.0 else &"choice"
+		if night.fused[&"cut"] >= 1.0:
+			return &"end"
+		return &"unscrew" if _opening else &"choice"
 	if night.steady:
 		# Taking the driver leaves the cut, unless it was just opened again for it.
 		if night.fused[&"cut"] >= 1.0 or (driver.in_hand and not hand_off.here):

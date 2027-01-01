@@ -20,6 +20,9 @@ const CRACK := Vector3(-0.28, -0.345, 0.42)
 const CUT := Vector3(0.6, -0.13, 0.16)
 const SCREW := Vector3(0.0, 0.49, 0.5)
 const CRANK := Vector3(1.22, 0.0, 0.0)
+const HANDLE := Vector3(0.22, 0.0, 0.0)  ## From the crank's axle to its grip.
+const CRANK_TAP := 130.0        ## Pixels around the crank that count as a tap on it.
+const TAP_SLIP := 32.0          ## Pixels a finger may slide and still be tapping.
 
 const SCREW_TURNS := 3.0        ## Turns until the lid lifts.
 const STRIP_TURNS := 0.75       ## Turns past tight before the slot strips.
@@ -30,12 +33,15 @@ const TOUCH_RADIUS := 0.38
 const IRON_HEAT := 400.0        ## Degrees per second with the tip held still.
 const COOLING := 0.8
 const FUSE_TEMP := 200.0
-const SCORCH_TEMP := 360.0
+const SCORCH_TEMP := 420.0
+const CREEP_SPEED := 0.05       ## Slower than this is holding still.
+const SLOW_SPEED := 0.3         ## Any slower rub works as well as this one.
 const RUSH_SPEED := 1.8         ## Iron faster than this heats the metal, not the seam.
 const STEADY_SPEED := 0.45      ## From here up to a rush, the seam heats no slower.
 const STAIN_TEMP := 170.0       ## Smeared heat that discolours it for good.
 const WARP_TEMP := 120.0        ## The gear is resin: it softens early.
 const CLEAN_ENOUGH := 0.1       ## Corrosion the gear can still slide over.
+const NEARLY_CLEAN := 0.25      ## The last of it comes away without a scratch.
 const FUSE_LENGTH := {&"crack": 0.8, &"cut": 0.25}
 
 const TUNE: Array[float] = [523.25, 659.25, 783.99, 698.46, 659.25, 987.77, 880.0, 783.99]
@@ -64,7 +70,9 @@ var _yaw := -0.45
 var _pitch := 0.15
 var _yaw_speed := 0.0
 var _touch := -1
-var _drag_distance := 0.0
+var _pressed_at := Vector2.ZERO
+var _slid := 0.0                ## The furthest the finger has been from there.
+var _near_crank := false
 
 var _lid: Node3D
 var _screw: Node3D
@@ -115,17 +123,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch == -1:
 			_touch = event.index
-			_on_crank = _crank_at(event.position)
-			_drag_distance = 0.0
+			_on_crank = crank_distance(event.position) < 80.0
+			_near_crank = _on_crank or _crank_at(event.position)
+			_pressed_at = event.position
+			_slid = 0.0
 		elif not event.pressed and event.index == _touch:
 			_touch = -1
-			if _drag_distance < 12.0 and _crank_at(event.position):
+			if _near_crank and _slid < TAP_SLIP:
 				play()
 	elif event is InputEventScreenDrag and event.index == _touch:
-		_drag_distance += event.relative.length()
+		_slid = maxf(_slid, event.position.distance_to(_pressed_at))
+		if _near_crank and _slid < TAP_SLIP:
+			return  # Still a tap: neither the box nor the crank moves yet.
 		if not _on_crank:
 			turn(event.relative * 0.008)
-		elif _drag_distance > 12.0:
+		else:
 			# Seen edge-on a circle looks like up and down, so any motion winds.
 			wind(event.relative.length() / 50.0)
 
@@ -139,8 +151,9 @@ func turn(amount: Vector2) -> void:
 	basis = Basis(Vector3.RIGHT, _pitch) * Basis(Vector3.UP, _yaw)
 
 
+## Roomy on a closed box. Over an open one, that room belongs to the insides.
 func _crank_at(screen_position: Vector2) -> bool:
-	return crank_distance(screen_position) < 80.0
+	return crank_distance(screen_position) < (80.0 if is_open else CRANK_TAP)
 
 
 ## Pixels from the crank, or INF while the box hides it.
@@ -153,7 +166,8 @@ func crank_distance(screen_position: Vector2) -> float:
 			> global_position.distance_to(camera.global_position) + 0.5
 	if hidden_behind_box:
 		return INF
-	return camera.unproject_position(crank).distance_to(screen_position)
+	return minf(camera.unproject_position(crank).distance_to(screen_position),
+			camera.unproject_position(to_global(CRANK + HANDLE)).distance_to(screen_position))
 
 
 # --- Tool contact ------------------------------------------------------------
@@ -283,7 +297,7 @@ func frost(delta: float) -> void:
 func pick(at: Vector3, speed: float, delta: float) -> void:
 	if not is_open or gear_seated or to_local(at).distance_to(SPINDLE) > TOUCH_RADIUS:
 		return
-	if speed > PICK_SAFE_SPEED:
+	if speed > PICK_SAFE_SPEED and corrosion > NEARLY_CLEAN:
 		_scar(&"scratched", SPINDLE + Vector3(0.05, -0.04, -0.26), self)
 	elif speed > 0.02:
 		var before := corrosion
@@ -302,7 +316,7 @@ func _scrape_feedback(before: float, strain: float) -> void:
 		_buzz(int(lerpf(4.0, 16.0, strain)))
 
 
-## Seam iron. Too slow scorches the seam. Too fast never fuses it, and smears
+## Seam iron. Holding still scorches the seam. Too fast never fuses it, and smears
 ## the heat into the metal around. Either kind of heat can reach the gear.
 func iron(at: Vector3, speed: float, delta: float) -> void:
 	if not is_open:
@@ -313,7 +327,9 @@ func iron(at: Vector3, speed: float, delta: float) -> void:
 		return
 	if fused[spot] >= 1.0:
 		return  # Done. A hand that rubs on past the ring does no harm.
-	var carried := speed if speed > RUSH_SPEED else minf(speed, STEADY_SPEED)
+	# A slow rub counts as a steady one. Only holding still, or rushing, does not.
+	var steady := speed > CREEP_SPEED and speed <= RUSH_SPEED
+	var carried := clampf(speed, SLOW_SPEED, STEADY_SPEED) if steady else speed
 	temperature[spot] += IRON_HEAT / (1.0 + carried * 3.0) * delta
 	if speed > RUSH_SPEED:
 		spread[spot] += IRON_HEAT * 0.6 * delta
@@ -321,9 +337,9 @@ func iron(at: Vector3, speed: float, delta: float) -> void:
 			_stain(spot)
 	if temperature[spot] > SCORCH_TEMP:
 		_scar(StringName("scorched_" + spot), _spot_position(spot), self)
-	elif temperature[spot] > FUSE_TEMP:
+	if temperature[spot] > FUSE_TEMP:
 		var before: float = fused[spot]
-		fused[spot] = minf(before + speed * delta / FUSE_LENGTH[spot], 1.0)
+		fused[spot] = minf(before + (maxf(speed, SLOW_SPEED) if steady else speed) * delta / FUSE_LENGTH[spot], 1.0)
 		_refresh_marks(spot)
 		if before < 1.0 and fused[spot] >= 1.0:
 			_seam_closed(spot)
