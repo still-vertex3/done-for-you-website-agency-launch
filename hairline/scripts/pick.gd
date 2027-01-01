@@ -22,6 +22,11 @@ var _finger := Vector2.ZERO
 var _tip := Vector3.ZERO        ## On the bed, in the item's space.
 var _travel := 0.0
 var _speed := 0.0
+var _pace := 0.0                ## Finger speed before smoothing.
+var _last_travel := 0.0
+var _last_took := 0.0
+var _frame := -1
+var _clock := 0                 ## Microseconds, at the last frame's first tick.
 var _home: Transform3D
 var _flakes: CPUParticles3D
 
@@ -38,16 +43,33 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_keep_pace(delta)
 	if _touch == -1:
 		return
-	_speed = lerpf(_speed, _travel / delta, 1.0 - exp(-delta / SMOOTHING))
-	_travel = 0.0
+	_speed = lerpf(_speed, _pace, 1.0 - exp(-delta / SMOOTHING))
 	var before := item.corrosion
 	item.pick(item.to_global(_tip), _speed, delta)
 	var strained := _speed > MusicBox.PICK_SAFE_SPEED * STRAIN
 	_flakes.emitting = strained or item.corrosion < before
 	_flakes.color = Color(1.0, 0.7, 0.3) if strained else Color(0.25, 0.62, 0.62)
 	_pose(strained)
+
+
+## A stalled frame delivers all its finger travel at once, or one frame late.
+## That is not a rush: measure it over the real time of the last two frames, and
+## hold it through the catch-up ticks. Runs between touches, so a press that
+## lands during a stall is timed fairly too.
+func _keep_pace(delta: float) -> void:
+	if _frame == Engine.get_process_frames():
+		return
+	_frame = Engine.get_process_frames()
+	var now := Time.get_ticks_usec()
+	var took := maxf((now - _clock) / 1000000.0, delta)
+	_clock = now
+	_pace = (_travel + _last_travel) / (took + _last_took)
+	_last_travel = _travel
+	_last_took = took
+	_travel = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -87,6 +109,7 @@ func _press(event: InputEventScreenTouch) -> bool:
 	_finger = event.position
 	_speed = 0.0
 	_travel = 0.0
+	_last_travel = 0.0
 	# The point finds the rust itself, so a fingertip need not be exact.
 	_tip = Vector3(MusicBox.SPINDLE.x, BED, MusicBox.SPINDLE.z)
 	_pose(false)
