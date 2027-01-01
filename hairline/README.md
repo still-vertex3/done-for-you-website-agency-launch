@@ -20,6 +20,7 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 │  ├─ Driver (Node3D) [x]            driver.gd      one- or two-finger twist
 │  ├─ Pick (Node3D) [x]              pick.gd        slow drag cleans, rushing scratches
 │  ├─ SeamIron (Node3D) [x]          seam_iron.gd   steady drag fuses; crack, or the cut
+│  ├─ Hand (Node) [x]                hand.gd        lifts the gear onto its post
 │  ├─ Striker, FrostCloth                           one script each, same pattern
 │  ├─ ReturnHatch (Node3D)           return_hatch.gd  push the item through = Return
 │  └─ Nudger (Node)                  nudger.gd      physical hints when stalled

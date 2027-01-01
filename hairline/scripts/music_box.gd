@@ -33,6 +33,7 @@ const SCORCH_TEMP := 360.0
 const RUSH_SPEED := 0.6         ## Iron faster than this heats the metal, not the seam.
 const STAIN_TEMP := 170.0       ## Smeared heat that discolours it for good.
 const WARP_TEMP := 120.0        ## The gear is resin: it softens early.
+const CLEAN_ENOUGH := 0.1       ## Corrosion the gear can still slide over.
 const FUSE_LENGTH := {&"crack": 0.8, &"cut": 0.25}
 
 const TUNE: Array[float] = [523.25, 659.25, 783.99, 698.46, 659.25, 987.77, 880.0, 783.99]
@@ -77,16 +78,27 @@ var _pry_marks: Array[MeshInstance3D] = []
 var _walls: Array[MeshInstance3D] = []
 var _teeth: Array[MeshInstance3D] = []
 var _frost: Array[MeshInstance3D] = []
-var _audio: AudioStreamPlayer
+var _voices: Array[AudioStreamPlayer] = []  ## Several, so notes ring over each other.
+var _voice := 0
 var _sounds := {}
 var _lid_tween: Tween
+var _drop_tween: Tween
+var _pulse_tween: Tween
+var _seam_glow: MeshInstance3D
+var _blue: OmniLight3D
+var _on_crank := false
+var _winding := 0.0             ## Radians the hand has asked for.
+var _wound := 0.0               ## Progress toward the next note.
+var _note := 0
+var _wound_complete := true
 
 
 func _ready() -> void:
 	_build()
-	_audio = AudioStreamPlayer.new()
-	_audio.max_polyphony = 8
-	add_child(_audio)
+	for i in 6:
+		var voice := AudioStreamPlayer.new()
+		add_child(voice)
+		_voices.append(voice)
 	rotation = Vector3(_pitch, _yaw, 0.0)
 
 
@@ -94,10 +106,11 @@ func _physics_process(delta: float) -> void:
 	_update_heat(delta)
 	_update_frost(delta)
 	_slide_gear(delta)
+	_update_winding(delta)
 	_yaw_speed = move_toward(_yaw_speed, 0.0, delta * 20.0)
 
 
-# --- Handling: turn the box in your hand, or tap its crank ------------------
+# --- Handling: turn the box in your hand, wind its crank, or tap the crank ---
 # A tool held above this node in input order marks the event as handled,
 # so a drag with a tool in hand never turns the box.
 
@@ -105,6 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch == -1:
 			_touch = event.index
+			_on_crank = _crank_at(event.position)
 			_drag_distance = 0.0
 		elif not event.pressed and event.index == _touch:
 			_touch = -1
@@ -112,7 +126,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				play()
 	elif event is InputEventScreenDrag and event.index == _touch:
 		_drag_distance += event.relative.length()
-		turn(event.relative * 0.008)
+		if not _on_crank:
+			turn(event.relative * 0.008)
+		elif _drag_distance > 12.0:
+			# Seen edge-on a circle looks like up and down, so any motion winds.
+			wind(event.relative.length() / 50.0)
 
 
 ## Rotates the box. x = yaw, y = pitch, in radians.
@@ -359,6 +377,8 @@ func hold_gear() -> bool:
 		return false
 	gear_seated = false
 	_gear_held = true
+	if _drop_tween:
+		_drop_tween.kill()
 	return true
 
 
@@ -368,7 +388,7 @@ func release_gear() -> bool:
 		return false
 	_gear_held = false
 	var above_spindle := Vector2(gear.position.x - SPINDLE.x, gear.position.z - SPINDLE.z)
-	if is_open and corrosion <= 0.1 and above_spindle.length() < 0.25:
+	if is_open and corrosion <= CLEAN_ENOUGH and above_spindle.length() < 0.25:
 		gear_seated = true
 		gear.position = SPINDLE
 		_sound(1400.0, 30.0, 0.1)
@@ -380,38 +400,112 @@ func release_gear() -> bool:
 
 func unseat_gear() -> void:
 	gear_seated = false
-	gear.position = Vector3(clampf(gear.position.x, -0.75, 0.75), -0.3, -0.48)
+	gear.position.x = clampf(gear.position.x, -0.75, 0.75)
+	if _drop_tween:
+		_drop_tween.kill()
+	_drop_tween = create_tween().set_parallel()
+	_drop_tween.tween_property(gear, "position:y", -0.3, 0.2)
+	_drop_tween.tween_property(gear, "position:z", -0.48, 0.2)
 	_gear_velocity = Vector2(1.5, 0.0)
 
 
-## Turns the crank. This is the Test step, and it works at any time.
+## Gear's resting lean: a warped one never sits flat again.
+func gear_tilt() -> float:
+	return 0.14 if &"warped" in scars else 0.0
+
+
+## A tap on the crank: it runs through the whole tune by itself.
 func play() -> void:
 	if _playing:
 		return
 	_playing = true
+	_winding = 0.0
+	_note = 0
 	var complete := true
-	var warped := &"warped" in scars
 	for i in TUNE.size():
-		# An unfused bed buzzes, and a warped gear limps every other beat.
-		var beat := 0.28 + (0.13 if warped and i % 2 == 1 else 0.0)
+		var beat := _beat(i)
 		create_tween().tween_property(_crank, "rotation:x", _crank.rotation.x + PI / 2, beat)
-		var sounded: bool = gear_seated and (i != CUT_NOTE or fused[&"cut"] >= 1.0)
 		if gear_seated:
 			create_tween().tween_property(_drum, "rotation:x", _drum.rotation.x - TAU / 8, beat)
-		if sounded:
-			var noise := 0.0 if fused[&"crack"] >= 1.0 else 0.25
-			_sound(TUNE[i], 4.0, noise)
-			_hop(0.012)
-			_pluck(i)
-		elif not gear_seated:
-			_sound(2200.0, 90.0, 0.8, -18.0)
-		complete = complete and sounded
-		note_played.emit(i, sounded)
+			create_tween().tween_property(gear, "rotation:y", gear.rotation.y + PI / 4, beat)
+		complete = _strike_note(i) and complete
 		await get_tree().create_timer(beat).timeout
 		if not is_inside_tree():
 			return
 	_playing = false
+	_finish_tune(complete)
+
+
+## Winding by hand. The tune follows the finger, holds when it stops, and
+## a governor keeps it from racing.
+func wind(radians: float) -> void:
+	if not _playing:
+		_winding = minf(_winding + radians, PI / 2)
+
+
+func _update_winding(delta: float) -> void:
+	if _winding <= 0.0:
+		return
+	var step := minf(_winding, PI / 2 * delta / (_beat(_note) * 0.8))
+	_winding -= step
+	_crank.rotation.x += step
+	if gear_seated:
+		_drum.rotation.x -= step / 2.0
+		gear.rotation.y += step / 2.0
+	_wound += step
+	if _wound < PI / 2:
+		return
+	_wound -= PI / 2
+	_wound_complete = _strike_note(_note) and (_wound_complete or _note == 0)
+	_note += 1
+	if _note == TUNE.size():
+		_note = 0
+		_finish_tune(_wound_complete)
+
+
+## A warped gear limps on every other beat.
+func _beat(index: int) -> float:
+	return 0.28 + (0.13 if &"warped" in scars and index % 2 == 1 else 0.0)
+
+
+func _strike_note(index: int) -> bool:
+	var mended: bool = fused[&"cut"] >= 1.0
+	var sounded := gear_seated and (index != CUT_NOTE or mended)
+	if sounded:
+		# An unfused bed buzzes.
+		_sound(TUNE[index], 4.0, 0.0 if fused[&"crack"] >= 1.0 else 0.25)
+		_hop(0.012)
+		_pluck(index)
+		if mended:
+			_pulse(1.0 if index == CUT_NOTE else 0.45, 0.35)
+	elif not gear_seated:
+		_sound(2200.0, 90.0, 0.8, -18.0)
+	note_played.emit(index, sounded)
+	return sounded
+
+
+func _finish_tune(complete: bool) -> void:
+	if complete:
+		# Something aboard heard all of it.
+		_sound(98.0, 2.5, 0.0, -4.0)
+		_pulse(1.0, 2.2)
 	tune_finished.emit(complete)
+
+
+## The listener's blue, leaking under the closed lid and onto the table.
+func _pulse(strength: float, fade: float) -> void:
+	if _pulse_tween:
+		_pulse_tween.kill()
+	_set_pulse(strength)
+	_pulse_tween = create_tween()
+	_pulse_tween.tween_method(_set_pulse, strength, 0.0, fade)
+
+
+func _set_pulse(strength: float) -> void:
+	_seam_glow.visible = strength > 0.01 and not is_open
+	_seam_glow.material_override.albedo_color = Color(0.1, 0.75, 1.0) * strength
+	_blue.visible = strength > 0.01
+	_blue.light_energy = strength * 2.5
 
 
 ## What the owner receives. The ending reads "connected"; no menu ever asks.
@@ -566,9 +660,11 @@ func _sound(frequency: float, decay: float, noise: float, volume := 0.0) -> void
 	var key := Vector3(roundf(frequency / 10.0), roundf(decay), roundf(noise * 10.0))
 	if not _sounds.has(key):
 		_sounds[key] = _synthesise(frequency, decay, noise)
-	_audio.stream = _sounds[key]
-	_audio.volume_db = volume
-	_audio.play()
+	var voice := _voices[_voice]
+	_voice = (_voice + 1) % _voices.size()
+	voice.stream = _sounds[key]
+	voice.volume_db = volume
+	voice.play()
 
 
 func _synthesise(frequency: float, decay: float, noise: float) -> AudioStreamWAV:
@@ -709,6 +805,16 @@ func _build() -> void:
 	# The listener: a dull bead on the comb until the cut is mended
 	_listener = _box(self, Vector3(0.05, 0.02, 0.05), Vector3(CUT.x, -0.135, 0.31), steel * 0.5)
 	_listener.material_override.emission = Color(0.0, 0.65, 0.75)
+	# Light that escapes around a closed lid when the listener answers
+	_seam_glow = _box(self, Vector3(2.02, 0.03, 1.42), Vector3(0, 0.383, 0), dark)
+	_seam_glow.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_seam_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_blue = OmniLight3D.new()
+	_blue.light_color = Color(0.1, 0.7, 1.0)
+	_blue.omni_range = 4.0
+	_blue.position.y = 0.2
+	add_child(_blue)
+	_set_pulse(0.0)
 	for spot: StringName in _marks:
 		for mark: MeshInstance3D in _marks[spot]:
 			mark.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
