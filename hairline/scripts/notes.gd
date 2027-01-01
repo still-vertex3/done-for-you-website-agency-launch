@@ -30,7 +30,7 @@ const LINES := {
 	&"close": "Circle the screw to the right until the lid drops, then lift your finger.",
 	&"tighten": "Circle the screw to the right until it's snug. Stop if it creaks.",
 	&"crank": "Tap the crank, and listen.",
-	&"choice": "A tiny cut silenced one note. Tap the child to hand the box back, or open it to mend the cut.",
+	&"choice": "One note skips. Tap the child to hand it back, or the screwdriver to reopen it and mend the cut.",
 	&"light_cut": "Drag the lamp down low on the left, and look closely at the metal teeth.",
 	&"take_iron_cut": "One tiny cut, made on purpose. Tap the iron to mend it, or close the box to leave it.",
 	&"mend": "Rub along the cut, short and steady. This can't be undone.",
@@ -100,6 +100,7 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_mistake_left -= delta
 	_looked = _looked or lamp.global_position.y < 1.2
+	_rattled = _rattled or item.is_open  # Once it has been open, that step is past.
 	_lie_at_bottom()
 	var next := _next_step()
 	if next != step:

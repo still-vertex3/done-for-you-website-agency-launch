@@ -15,7 +15,7 @@ const NIGHT_LINES := {
 	&"take_pick": "The frost turned it green: rust, joining two wires that must never touch. Tap the thin pick.",
 	&"take_iron": "Clean! But the copper beside it has cracked. Tap the iron, the tool with the glowing tip.",
 	&"cut": "Steady! Its light shows one tiny cut. Tap the iron to mend it, or the screwdriver to leave it.",
-	&"choice": "It holds steady. Tap the cook to hand it back, or open it again to mend the cut.",
+	&"choice": "It holds steady. Tap the cook to hand it back, or the screwdriver to reopen it and mend the cut.",
 	&"end": "It holds steady, and something in it is awake. Tap the cook to hand it back.",
 	&"gone_left": "Bed nine sleeps, and nothing listens. That's the end for now.",
 	&"gone_mended": "Bed nine sleeps, and something is listening. That's the end for now.",

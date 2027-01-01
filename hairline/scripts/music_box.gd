@@ -311,6 +311,8 @@ func iron(at: Vector3, speed: float, delta: float) -> void:
 	var spot := &"crack" if local.distance_to(CRACK) < local.distance_to(CUT) else &"cut"
 	if local.distance_to(_spot_position(spot)) > TOUCH_RADIUS:
 		return
+	if fused[spot] >= 1.0:
+		return  # Done. A hand that rubs on past the ring does no harm.
 	var carried := speed if speed > RUSH_SPEED else minf(speed, STEADY_SPEED)
 	temperature[spot] += IRON_HEAT / (1.0 + carried * 3.0) * delta
 	if speed > RUSH_SPEED:
