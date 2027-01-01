@@ -1,0 +1,46 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/music_box.gd" id="1"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.02, 0.022, 0.03, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.35, 0.45, 0.65, 1)
+ambient_light_energy = 0.25
+
+[sub_resource type="PlaneMesh" id="table"]
+size = Vector2(12, 12)
+
+[sub_resource type="StandardMaterial3D" id="table_mat"]
+albedo_color = Color(0.13, 0.1, 0.085, 1)
+roughness = 0.9
+
+[node name="Bench" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 0, 3, 4.9)
+keep_aspect = 0
+fov = 37.0
+current = true
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.3, 0)
+mesh = SubResource("table")
+surface_material_override/0 = SubResource("table_mat")
+
+[node name="Lamp" type="Node3D" parent="."]
+transform = Transform3D(0.63324, 0.47371, -0.61206, -0.00000, 0.79081, 0.61206, 0.77396, -0.38758, 0.50077, -2.2, 2.2, 1.8)
+
+[node name="SpotLight3D" type="SpotLight3D" parent="Lamp"]
+light_color = Color(1, 0.82, 0.58, 1)
+light_energy = 9.0
+shadow_enabled = true
+spot_range = 9.0
+spot_angle = 38.0
+
+[node name="MusicBox" type="Node3D" parent="."]
+script = ExtResource("1")
