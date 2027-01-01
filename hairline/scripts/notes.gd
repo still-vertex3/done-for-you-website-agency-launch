@@ -32,16 +32,17 @@ const LINES := {
 	&"crank": "Tap the crank, and listen.",
 	&"choice": "One note skips. Tap the child to hand it back, or the screwdriver to reopen it and mend the cut.",
 	&"light_cut": "Drag the lamp down low on the left, and look closely at the metal teeth.",
-	&"take_iron_cut": "One tiny cut, made on purpose. Tap the iron to mend it, or close the box to leave it.",
-	&"mend": "Rub along the cut, short and steady. This can't be undone.",
+	&"take_iron_cut": "One tiny cut in the metal teeth, on the right. Tap the iron to mend it, or close the box to leave it.",
+	&"mend": "Rub along the tiny cut in the metal teeth, on the right. This can't be undone.",
 	&"end": "Every note plays, and something inside woke up. Tap the child to hand the box back.",
 	&"gone_left": "You left the cut alone, and the ship heard nothing. That's the end for now.",
 	&"gone_mended": "You mended the cut, and far below something answered. That's the end for now.",
 }
+const SEALED := "That one's sealed. Try the tiny cut in the metal teeth, on the right."
 const WRONG_WAY := "Wrong way! Turn it the other way."
 const MISTAKES := {
 	&"scratched": "Too fast! That scratch is there for good, but you can carry on. Go slower.",
-	&"stripped": "Too tight! The screw is worn for good. It still turns, only slower.",
+	&"stripped": "Too tight! The screw is worn for good. Turn it counter-clockwise to open it, only slower now.",
 	&"scorched_crack": "Too slow! It scorched. That mark stays, but you can carry on. Keep moving.",
 	&"scorched_cut": "Too slow! It scorched. That mark stays, but you can carry on. Keep moving.",
 	&"stained_crack": "Too fast! The heat spread and stained it for good. Carry on, a bit slower.",
@@ -53,6 +54,9 @@ const DEPTH := 2.0              ## In front of the camera, nearer than the bench
 const PAPER := Vector2(700, 112) ## Screen pixels.
 const MARGIN := 10.0
 const MISTAKE_TIME := 5.0
+const WARNING_TIME := 2.0       ## "Wrong way!" is up this long before the screw can wear.
+const SEALED_TIME := 3.0
+const RING := 0.13              ## Around the cut, in the item's space.
 
 var step := &""
 
@@ -64,6 +68,11 @@ var _opening := false           ## The driver was picked up with the box shut.
 var _had_driver := false
 var _wrong_way := false         ## Tightening a tight screw, when it should open.
 var _forced := 0.0              ## How far past tight it was, last frame.
+var _warned_for := 0.0
+var _ironing := &""
+var _was_sealed := false        ## Before the finger came down on the crack.
+var _sealed_left := 0.0
+var _ring: MeshInstance3D
 var _mistake := &""
 var _mistake_left := 0.0
 var _clock := 0.0
@@ -97,6 +106,7 @@ func _ready() -> void:
 	_glint.omni_range = 1.1
 	_glint.top_level = true
 	add_child(_glint)
+	_build_ring()
 	item.tune_finished.connect(_on_tune_finished)
 	item.scarred.connect(_on_scarred)
 
@@ -120,19 +130,81 @@ func _process(delta: float) -> void:
 		# The note is swapped for another: a small lift and settle.
 		rotation.z = 0.05
 		create_tween().tween_property(self, "rotation:z", -0.008, 0.3).set_trans(Tween.TRANS_BACK)
-	_watch_screw()
-	_label.text = MISTAKES[_mistake] if _mistake_left > 0.0 else WRONG_WAY if _wrong_way else _line()
+	_watch_screw(delta)
+	_watch_iron(delta)
+	_label.text = _words()
+	_pulse_ring()
 	_shine()
 
 
+## What the paper says now: a mistake first, then a warning, then the step.
+func _words() -> String:
+	if _mistake_left > 0.0:
+		return MISTAKES[_mistake]
+	if _wrong_way:
+		return WRONG_WAY
+	return _sealed_line() if _sealed_left > 0.0 else _line()
+
+
+func _sealed_line() -> String:
+	return SEALED
+
+
 ## A twist the right way clears the hint at once, however far it was forced.
-func _watch_screw() -> void:
+## The screw is spared until the hint has been up long enough to read.
+func _watch_screw(delta: float) -> void:
 	var forced := item.overtight()
 	if step != &"unscrew" or forced < _forced or item.screw_out > 0.0:
 		_wrong_way = false
 	elif forced > _forced and forced > 0.04:
 		_wrong_way = true
 	_forced = forced
+	if not _wrong_way:
+		_warned_for = 0.0
+	elif _mistake_left <= 0.0:
+		_warned_for += delta
+	item.screw_spared = step == &"unscrew" and _warned_for < WARNING_TIME
+
+
+## Ironing the crack again, when only the cut is left. Rubbing on just after it
+## seals is not that: the finger has to come down on a crack already sealed.
+func _watch_iron(delta: float) -> void:
+	var seam := iron.seam_touched()
+	if seam != _ironing:
+		_ironing = seam
+		_was_sealed = seam == &"crack" and item.fused[seam] >= 1.0
+	_sealed_left -= delta
+	if step != &"mend" or seam == &"cut":
+		_sealed_left = 0.0
+	elif _was_sealed:
+		_sealed_left = SEALED_TIME
+
+
+## A soft amber ring that breathes around the cut while the note is about it.
+func _pulse_ring() -> void:
+	_ring.visible = step in [&"cut", &"take_iron_cut", &"mend"]
+	if _ring.visible:
+		var breath := 0.5 + 0.5 * sin(_clock * 3.0)
+		_ring.global_transform = Transform3D(item.global_basis.scaled_local(
+				Vector3.ONE * lerpf(0.94, 1.08, breath)), item.to_global(MusicBox.CUT + Vector3(0, 0.008, 0)))
+		_ring.material_override.albedo_color.a = lerpf(0.25, 0.8, breath)
+
+
+func _build_ring() -> void:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = RING - 0.014
+	mesh.outer_radius = RING
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.95, 0.4, 0.05)
+	_ring = MeshInstance3D.new()
+	_ring.mesh = mesh
+	_ring.material_override = material
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.top_level = true
+	_ring.visible = false
+	add_child(_ring)
 
 
 ## The words for this step. Another item's note brings its own.

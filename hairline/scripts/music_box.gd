@@ -50,6 +50,7 @@ const CUT_NOTE := 5             ## The tooth Oda's cut silences.
 # --- State. Everything another script or a save file needs. ---
 var screw_out := 0.0            ## 0 = tight, SCREW_TURNS = free.
 var corrosion := 1.0
+var screw_spared := false       ## Held by the note until its warning has been read.
 var gear_seated := false
 var fused := {&"crack": 0.0, &"cut": 0.0}
 var temperature := {&"crack": 20.0, &"cut": 20.0}
@@ -244,7 +245,7 @@ func turn_screw(radians: float) -> void:
 	var before := screw_out - _overtight
 	screw_out = clampf(wanted, 0.0, SCREW_TURNS)
 	_overtight = maxf(_overtight - (wanted if wanted < 0.0 else maxf(turns, 0.0)), 0.0)
-	if _overtight > STRIP_TURNS and not &"stripped" in scars:
+	if _overtight > STRIP_TURNS and not screw_spared and not &"stripped" in scars:
 		_scar(&"stripped", SCREW + Vector3(0.05, 0.03, 0.0), _lid)
 	_turn_feedback(before, screw_out - _overtight)
 	# Past tight the head barely moves, however far the hand goes.
@@ -272,7 +273,7 @@ func _turn_feedback(before: float, after: float) -> void:
 		_buzz(6)
 	elif not &"stripped" in scars:
 		# Warnings before the strip: a rising creak, a harder buzz, a flinch.
-		var strain := _overtight / STRIP_TURNS
+		var strain := minf(_overtight / STRIP_TURNS, 1.0)
 		_sound(lerpf(200.0, 420.0, strain), 20.0, 0.35, -4.0)
 		_buzz(int(lerpf(15.0, 45.0, strain)))
 		_hop(lerpf(0.01, 0.04, strain))

@@ -14,7 +14,8 @@ const NIGHT_LINES := {
 	&"tip": "Drag down on the front of the lamp until you can see straight into it.",
 	&"take_pick": "The frost turned it green: rust, joining two wires that must never touch. Tap the thin pick.",
 	&"take_iron": "Clean! But the copper beside it has cracked. Tap the iron, the tool with the glowing tip.",
-	&"cut": "Steady! Its light shows one tiny cut. Tap the iron to mend it, or the screwdriver to leave it.",
+	&"cut": "One tiny cut on the pale metal block, on the right. Use the iron to mend it, the screwdriver to leave it.",
+	&"mend": "Rub along the tiny cut on the pale metal block, on the right. This can't be undone.",
 	&"choice": "It holds steady. Tap the cook to hand it back, or the screwdriver to reopen it and mend the cut.",
 	&"end": "It holds steady, and something in it is awake. Tap the cook to hand it back.",
 	&"gone_left": "Bed nine sleeps, and nothing listens. That's the end for now.",
@@ -24,6 +25,10 @@ const NIGHT_LINES := {
 
 func _line() -> String:
 	return NIGHT_LINES.get(step, LINES.get(step, ""))
+
+
+func _sealed_line() -> String:
+	return "That one's sealed. Try the tiny cut on the pale metal block, on the right."
 
 
 func _next_step() -> StringName:

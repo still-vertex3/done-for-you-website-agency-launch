@@ -69,6 +69,11 @@ func put_down() -> void:
 	_lift()
 
 
+## The seam the finger is on, or &"" when it is not ironing.
+func seam_touched() -> StringName:
+	return _seam if _touch != -1 else &""
+
+
 ## Returns false when the touch belongs to something else.
 func _press(event: InputEventScreenTouch) -> bool:
 	if _touch != -1:
