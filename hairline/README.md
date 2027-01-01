@@ -26,10 +26,10 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 │  ├─ SeamIron (Node3D) [x]          seam_iron.gd   steady drag fuses; crack, or the cut
 │  ├─ Hand (Node) [x]                hand.gd        lifts the gear onto its post
 │  ├─ Striker, FrostCloth                           one script each, same pattern
-│  ├─ ReturnHatch (Node3D)           return_hatch.gd  push the item through = Return
+│  ├─ HandOff (Node3D) [x]           hand_off.gd    the owner collects it, and reacts
 │  └─ Nudger (Node)                  nudger.gd      physical hints when stalled
 └─ Downtime (Node)                   downtime.gd    refuses a beat missing any of:
-   ├─ Noodles                                       overheard + request + plot shift
+   ├─ Noodles [x sketch, not linked] noodles.gd       overheard + request + plot shift
    ├─ Bunk
    └─ Wash
 
@@ -38,6 +38,10 @@ Autoload: Ship (ship.gd)             saved results, heard clues, ending
 
 Tools join the `hand_tools` group and have `put_down()`, so only one is held at once.
 Touches are offered bottom of the tree first: keep Lamp last, MusicBox first.
+
+Shared: `tones.gd` (all sound), `caption.gd` (speech and notes), `figure.gd` (people).
+
+`scenes/noodles.tscn` runs alone: play it in Godot with F6, or add `#noodles` to the web link.
 
 Endings come from the returned items' `connected` flags: nearly all = connected
 ship, nearly none = silent, mixed = selective.

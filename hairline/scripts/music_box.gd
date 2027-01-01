@@ -38,7 +38,6 @@ const FUSE_LENGTH := {&"crack": 0.8, &"cut": 0.25}
 
 const TUNE: Array[float] = [523.25, 659.25, 783.99, 698.46, 659.25, 987.77, 880.0, 783.99]
 const CUT_NOTE := 5             ## The tooth Oda's cut silences.
-const MIX_RATE := 22050
 
 # --- State. Everything another script or a save file needs. ---
 var screw_out := 0.0            ## 0 = tight, SCREW_TURNS = free.
@@ -78,9 +77,7 @@ var _pry_marks: Array[MeshInstance3D] = []
 var _walls: Array[MeshInstance3D] = []
 var _teeth: Array[MeshInstance3D] = []
 var _frost: Array[MeshInstance3D] = []
-var _voices: Array[AudioStreamPlayer] = []  ## Several, so notes ring over each other.
-var _voice := 0
-var _sounds := {}
+var _tones: Tones
 var _lid_tween: Tween
 var _drop_tween: Tween
 var _pulse_tween: Tween
@@ -95,10 +92,8 @@ var _wound_complete := true
 
 func _ready() -> void:
 	_build()
-	for i in 6:
-		var voice := AudioStreamPlayer.new()
-		add_child(voice)
-		_voices.append(voice)
+	_tones = Tones.new()
+	add_child(_tones)
 	rotation = Vector3(_pitch, _yaw, 0.0)
 
 
@@ -492,10 +487,14 @@ func _strike_note(index: int) -> bool:
 
 func _finish_tune(complete: bool) -> void:
 	if complete:
-		# Something aboard heard all of it.
-		_sound(98.0, 2.5, 0.0, -4.0)
-		_pulse(1.0, 2.2)
+		answer()
 	tune_finished.emit(complete)
+
+
+## Something aboard heard: a low note and one long blue pulse.
+func answer() -> void:
+	_sound(98.0, 2.5, 0.0, -4.0)
+	_pulse(1.0, 2.2)
 
 
 ## The listener's blue, leaking under the closed lid and onto the table.
@@ -662,31 +661,7 @@ func _buzz(milliseconds: int) -> void:
 
 
 func _sound(frequency: float, decay: float, noise: float, volume := 0.0) -> void:
-	# Quantised so near-identical hits share one cached sample.
-	var key := Vector3(roundf(frequency / 10.0), roundf(decay), roundf(noise * 10.0))
-	if not _sounds.has(key):
-		_sounds[key] = _synthesise(frequency, decay, noise)
-	var voice := _voices[_voice]
-	_voice = (_voice + 1) % _voices.size()
-	voice.stream = _sounds[key]
-	voice.volume_db = volume
-	voice.play()
-
-
-func _synthesise(frequency: float, decay: float, noise: float) -> AudioStreamWAV:
-	var count := int(MIX_RATE * clampf(5.0 / decay, 0.05, 1.2))
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	for i in count:
-		var t := float(i) / MIX_RATE
-		var tone := sin(TAU * frequency * t) + 0.35 * sin(TAU * frequency * 2.76 * t) * exp(-t * 12.0)
-		var value := lerpf(tone, randf_range(-1.0, 1.0), noise) * exp(-t * decay) * 0.4
-		data.encode_s16(i * 2, int(clampf(value, -1.0, 1.0) * 32767.0))
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = MIX_RATE
-	stream.data = data
-	return stream
+	_tones.play(frequency, decay, noise, volume)
 
 
 # --- Construction from primitives, to be swapped for real art later ----------

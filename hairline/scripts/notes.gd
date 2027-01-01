@@ -11,6 +11,7 @@ extends Node3D
 @export var driver: Driver
 @export var pick: Pick
 @export var iron: SeamIron
+@export var hand_off: HandOff
 
 const LINES := {
 	&"lamp": "This music box is broken. Drag the lamp down low to look it over.",
@@ -29,11 +30,13 @@ const LINES := {
 	&"close": "Circle the screw to the right until the lid drops, then lift your finger.",
 	&"tighten": "Circle the screw to the right until it's snug. Stop if it creaks.",
 	&"crank": "Tap the crank, and listen.",
-	&"choice": "One note is missing. Someone cut it on purpose. You can stop here, or open the box to mend it.",
+	&"choice": "A tiny cut silenced one note. Tap the child to hand the box back, or open it to mend the cut.",
 	&"light_cut": "Drag the lamp down low on the left, and look closely at the metal teeth.",
-	&"take_iron_cut": "There: one tiny cut. Tap the iron to mend it, or close the box to leave it.",
+	&"take_iron_cut": "One tiny cut, made on purpose. Tap the iron to mend it, or close the box to leave it.",
 	&"mend": "Rub along the cut, short and steady. This can't be undone.",
-	&"end": "Every note plays, and something inside woke up. That's the end for now. Reload to play again.",
+	&"end": "Every note plays, and something inside woke up. Tap the child to hand the box back.",
+	&"gone_left": "You left the cut alone, and the ship heard nothing. That's the end for now.",
+	&"gone_mended": "You mended the cut, and far below something answered. That's the end for now.",
 }
 const MISTAKES := {
 	&"scratched": "Too fast! That scratch is there for good, but you can carry on. Go slower.",
@@ -109,6 +112,10 @@ func _process(delta: float) -> void:
 
 
 func _next_step() -> StringName:
+	if hand_off.given and not hand_off.done:
+		return step
+	if hand_off.done:
+		return &"gone_mended" if item.result().connected else &"gone_left"
 	if not _looked and not item.is_open:
 		return &"lamp"
 	if not _rattled and not item.is_open and item.screw_out == 0.0 and not driver.in_hand:
@@ -187,6 +194,8 @@ func _shine() -> void:
 			at = item.to_global(MusicBox.SPINDLE)
 		&"take_iron", &"take_iron_cut":
 			at = iron.to_global(Vector3(0, 0.45, 0))
+		&"choice", &"end":
+			at = hand_off.face() if hand_off.can_take() else at
 		&"gear":
 			at = item.gear.global_position
 	_glint.visible = at != Vector3.INF
