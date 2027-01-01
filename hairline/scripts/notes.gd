@@ -17,7 +17,7 @@ const LINES := {
 	&"lamp": "This music box is broken. Drag the lamp down low to look it over.",
 	&"rattle": "See the scratches? Now tap the crank on the right, and listen.",
 	&"take_driver": "No tune. Something is loose inside. Tap the screwdriver to pick it up.",
-	&"unscrew": "Put a finger on the brass screw and draw circles to the left. Three turns opens it.",
+	&"unscrew": "Turn the screw counter-clockwise, like opening a jar. Circle it with one finger, three times.",
 	&"tip": "Drag down on the front of the box until you can see straight into it.",
 	&"chalk_away": "Tap a bare bit of table to put the chalk down first.",
 	&"take_pick": "See the green rust, front left? Tap the thin pick to pick it up.",
@@ -27,8 +27,8 @@ const LINES := {
 	&"fuse": "Rub along the crack, slow and steady, until it rings. Don't stop and don't rush.",
 	&"gear": "Sealed! Now drag the orange gear onto the post you cleaned, and let go.",
 	&"take_driver_close": "It's fixed. Time to close it. Tap the screwdriver.",
-	&"close": "Circle the screw to the right until the lid drops, then lift your finger.",
-	&"tighten": "Circle the screw to the right until it's snug. Stop if it creaks.",
+	&"close": "Circle the screw clockwise until the lid drops, then lift your finger.",
+	&"tighten": "Circle the screw clockwise until it's snug. Stop if it creaks.",
 	&"crank": "Tap the crank, and listen.",
 	&"choice": "One note skips. Tap the child to hand it back, or the screwdriver to reopen it and mend the cut.",
 	&"light_cut": "Drag the lamp down low on the left, and look closely at the metal teeth.",
@@ -38,6 +38,7 @@ const LINES := {
 	&"gone_left": "You left the cut alone, and the ship heard nothing. That's the end for now.",
 	&"gone_mended": "You mended the cut, and far below something answered. That's the end for now.",
 }
+const WRONG_WAY := "Wrong way! Turn it the other way."
 const MISTAKES := {
 	&"scratched": "Too fast! That scratch is there for good, but you can carry on. Go slower.",
 	&"stripped": "Too tight! The screw is worn for good. It still turns, only slower.",
@@ -61,6 +62,8 @@ var _missing_heard := false
 var _full_heard := false
 var _opening := false           ## The driver was picked up with the box shut.
 var _had_driver := false
+var _wrong_way := false         ## Tightening a tight screw, when it should open.
+var _forced := 0.0              ## How far past tight it was, last frame.
 var _mistake := &""
 var _mistake_left := 0.0
 var _clock := 0.0
@@ -115,8 +118,19 @@ func _process(delta: float) -> void:
 		# The note is swapped for another: a small lift and settle.
 		rotation.z = 0.05
 		create_tween().tween_property(self, "rotation:z", -0.008, 0.3).set_trans(Tween.TRANS_BACK)
-	_label.text = MISTAKES[_mistake] if _mistake_left > 0.0 else _line()
+	_watch_screw()
+	_label.text = MISTAKES[_mistake] if _mistake_left > 0.0 else WRONG_WAY if _wrong_way else _line()
 	_shine()
+
+
+## A twist the right way clears the hint at once, however far it was forced.
+func _watch_screw() -> void:
+	var forced := item.overtight()
+	if step != &"unscrew" or forced < _forced or item.screw_out > 0.0:
+		_wrong_way = false
+	elif forced > _forced and forced > 0.04:
+		_wrong_way = true
+	_forced = forced
 
 
 ## The words for this step. Another item's note brings its own.

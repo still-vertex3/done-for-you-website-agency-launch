@@ -25,7 +25,7 @@ const CRANK_TAP := 130.0        ## Pixels around the crank that count as a tap o
 const TAP_SLIP := 32.0          ## Pixels a finger may slide and still be tapping.
 
 const SCREW_TURNS := 3.0        ## Turns until the lid lifts.
-const STRIP_TURNS := 0.75       ## Turns past tight before the slot strips.
+const STRIP_TURNS := 1.5        ## Turns past tight before the slot strips.
 const PICK_SAFE_SPEED := 1.8    ## Box units per second. Faster scratches.
                                 ## A person's normal rub runs at 0.5 to 1.5.
 const TOUCH_RADIUS := 0.38
@@ -244,6 +244,11 @@ func turn_screw(radians: float) -> void:
 	_screw.position.y = SCREW.y - _lid_rest().y + screw_out * 0.05
 	if is_open != was_open:
 		_move_lid()
+
+
+## Turns forced past tight, so far.
+func overtight() -> float:
+	return _overtight
 
 
 ## Where the driver's blade sits, turning with the slot.
