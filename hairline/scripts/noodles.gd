@@ -1,6 +1,6 @@
 class_name Noodles
 extends Node3D
-## Day 1, the noodle counter. A self-contained sketch; nothing links here yet.
+## Day 1, the noodle counter. It leads on to the night lamp; nothing links here yet.
 ## The bowl is the clock: every mouthful moves the talk on. You hear whoever
 ## your stool faces. Whichever way you turn, you leave with all three beats:
 ## something overheard, a request, and a shift in the main plot.
@@ -29,9 +29,10 @@ const NOTE := {
 	&"eat": "Tap the bowl to eat. With every mouthful, they say a little more.",
 	&"listen": "",
 	&"take": "Tap the lamp to take the job.",
-	&"done": "The lamp is yours to mend. That's the end of this scene for now.",
+	&"done": "The lamp is yours to mend. Back to your bench.",
 }
 
+const BENCH := "res://scenes/night_lamp.tscn"
 const LINE_TIME := 4.2
 const CHEW := 1.1               ## Seconds before the next mouthful.
 const TURN_LIMIT := 0.55
@@ -161,6 +162,8 @@ func _take_lamp() -> void:
 	_tones.play(780.0, 5.0, 0.0, -8.0)
 	var take := create_tween().set_parallel()
 	take.tween_property(_lamp, "position", _lamp.position + Vector3(0, 0.5, 0.6), 0.5)
+	take.chain().tween_interval(1.7)
+	take.chain().tween_callback(get_tree().change_scene_to_file.bind(BENCH))
 	finished.emit(beats)
 
 

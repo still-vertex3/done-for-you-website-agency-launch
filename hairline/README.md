@@ -25,11 +25,12 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 │  ├─ Pick (Node3D) [x]              pick.gd        slow drag cleans, rushing scratches
 │  ├─ SeamIron (Node3D) [x]          seam_iron.gd   steady drag fuses; crack, or the cut
 │  ├─ Hand (Node) [x]                hand.gd        lifts the gear onto its post
-│  ├─ Striker, FrostCloth                           one script each, same pattern
+│  ├─ FrostCloth (Node3D) [x]        frost_cloth.gd press and hold; frost melts first over a short
+│  ├─ Striker                                       one script, same pattern
 │  ├─ HandOff (Node3D) [x]           hand_off.gd    the owner collects it, and reacts
 │  └─ Nudger (Node)                  nudger.gd      physical hints when stalled
 └─ Downtime (Node)                   downtime.gd    refuses a beat missing any of:
-   ├─ Noodles [x sketch, not linked] noodles.gd       overheard + request + plot shift
+   ├─ Noodles [x sketch]             noodles.gd       overheard + request + plot shift
    ├─ Bunk
    └─ Wash
 
@@ -42,6 +43,9 @@ Touches are offered bottom of the tree first: keep Lamp last, MusicBox first.
 Shared: `tones.gd` (all sound), `caption.gd` (speech and notes), `figure.gd` (people).
 
 `scenes/noodles.tscn` runs alone: play it in Godot with F6, or add `#noodles` to the web link.
+Taking the lamp there leads on to `scenes/night_lamp.tscn` (by itself: F6, or `#night-lamp`).
+That scene is `bench.tscn` with the music box swapped for the night lamp (`night_lamp.gd`),
+its own note (`night_notes.gd`), the frost cloth, and the cook as the owner.
 
 Endings come from the returned items' `connected` flags: nearly all = connected
 ship, nearly none = silent, mixed = selective.

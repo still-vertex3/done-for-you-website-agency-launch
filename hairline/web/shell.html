@@ -119,8 +119,9 @@ function fail(reason) {
 }
 
 const config = $GODOT_CONFIG;
-// Add #noodles to the link to open that scene by itself.
-if (location.hash === '#noodles') config.args = ['res://scenes/noodles.tscn'];
+// Add one of these to the link to open that scene by itself.
+const scene = { '#noodles': 'noodles', '#night-lamp': 'night_lamp' }[location.hash];
+if (scene) config.args = [`res://scenes/${scene}.tscn`];
 const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 if (missing.length) {
 	fail(missing.join(' '));

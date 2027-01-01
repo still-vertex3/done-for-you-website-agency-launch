@@ -107,8 +107,13 @@ func _process(delta: float) -> void:
 		# The note is swapped for another: a small lift and settle.
 		rotation.z = 0.05
 		create_tween().tween_property(self, "rotation:z", -0.008, 0.3).set_trans(Tween.TRANS_BACK)
-	_label.text = MISTAKES[_mistake] if _mistake_left > 0.0 else LINES[step]
+	_label.text = MISTAKES[_mistake] if _mistake_left > 0.0 else _line()
 	_shine()
+
+
+## The words for this step. Another item's note brings its own.
+func _line() -> String:
+	return LINES[step]
 
 
 func _next_step() -> StringName:
@@ -177,7 +182,7 @@ func _sees(spot: Vector3) -> bool:
 
 
 ## Where the light falls: on the tool to take, or the place to use it.
-func _shine() -> void:
+func _spot() -> Vector3:
 	var at := Vector3.INF
 	match step:
 		&"lamp", &"light_crack", &"light_cut":
@@ -198,12 +203,17 @@ func _shine() -> void:
 			at = hand_off.face() if hand_off.can_take() else at
 		&"gear":
 			at = item.gear.global_position
+	return at
+
+
+func _shine() -> void:
+	var at := _spot()
 	_glint.visible = at != Vector3.INF
 	if _glint.visible:
 		var eye := get_viewport().get_camera_3d().global_position
 		_glint.global_position = at + at.direction_to(eye) * 0.45
-		# Gentler inside the box, where it would bleach the colours it points to.
-		var strength := 0.3 if step in [&"scrape", &"gear"] else 1.0
+		# Gentler where it would bleach the colours it points to.
+		var strength := 0.3 if step in [&"scrape", &"gear", &"cut", &"take_cloth", &"open_cloth"] else 1.0
 		_glint.light_energy = strength * (1.5 + 1.2 * sin(_clock * 4.0))
 
 
