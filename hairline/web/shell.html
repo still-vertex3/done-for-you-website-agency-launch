@@ -59,6 +59,14 @@ window.fetch = (url, options) => {
 	});
 };
 
+// A long press holds the frost cloth, so it must never scroll, magnify or open a
+// menu. Godot sees to its canvas; this covers loading, and the strips beside it.
+for (const press of ['touchstart', 'touchmove', 'contextmenu']) {
+	document.addEventListener(press, (event) => {
+		if (event.cancelable) event.preventDefault();
+	}, { passive: false });
+}
+
 // Startup state, readable from the console.
 window.boot = { storage: 'checking', audio: 'locked', error: '' };
 
