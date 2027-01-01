@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HAIRLINE music box playtest</title>
+<meta name="claude:search" content="A playable 3D puzzle prototype for phones. A broken music box sits on a dark workbench under a swinging lamp, with a few hand tools beside it. Touch and drag to handle things. Portrait, with sound.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #050608; }
+body { display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+canvas { display: block; outline: none; touch-action: none; }
+#wait { position: fixed; left: 30%; right: 30%; top: 50%; height: 3px; background: #2a1d14; }
+#bar { height: 100%; width: 0; background: #ffd27a; }
+#fail { position: fixed; inset: 40% 24px auto; color: #e8dcc8; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="wait" role="progressbar" aria-label="Loading"><div id="bar"></div></div>
+<div id="fail" hidden></div>
+<script>
+// The host serves only some file types, up to 32 MB each (see build.sh), so the
+// engine arrives in two parts and the game data as text. Hand Godot the originals.
+const realFetch = window.fetch.bind(window);
+window.fetch = (url, options) => {
+	if (String(url).endsWith('index.pck')) {
+		return realFetch('index.pck.txt', options).then(async (response) => {
+			if (!response.ok) return response;
+			const bytes = Uint8Array.from(atob((await response.text()).trim()), (c) => c.charCodeAt(0));
+			return new Response(bytes);
+		});
+	}
+	if (!String(url).endsWith('index.wasm')) return realFetch(url, options);
+	const parts = ['a', 'b'].map((part) => realFetch(`index.${part}.wasm`, options));
+	return Promise.all(parts).then((responses) => {
+		const bad = responses.find((response) => !response.ok);
+		if (bad) return bad;
+		const readers = responses.map((response) => response.body.getReader());
+		const whole = new ReadableStream({
+			async pull(out) {
+				while (readers.length) {
+					const { done, value } = await readers[0].read();
+					if (!done) return out.enqueue(value);
+					readers.shift();
+				}
+				out.close();
+			},
+		});
+		return new Response(whole, { headers: { 'Content-Type': 'application/wasm' } });
+	});
+};
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+const canvas = document.getElementById('canvas');
+// Fill a phone; on a wide screen stay a phone-shaped column.
+function fit() {
+	const height = window.innerHeight;
+	const width = Math.min(window.innerWidth, Math.round(height * 0.6));
+	const scale = Math.min(window.devicePixelRatio || 1, 2);
+	canvas.width = Math.round(width * scale);
+	canvas.height = Math.round(height * scale);
+	canvas.style.width = `${width}px`;
+	canvas.style.height = `${height}px`;
+}
+fit();
+window.addEventListener('resize', fit);
+
+function fail(reason) {
+	document.getElementById('wait').hidden = true;
+	const note = document.getElementById('fail');
+	note.hidden = false;
+	note.textContent = `The game could not start on this browser. ${reason}`;
+}
+
+const config = $GODOT_CONFIG;
+const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+if (missing.length) {
+	fail(missing.join(' '));
+} else {
+	new Engine(config).startGame({
+		onProgress(loaded, total) {
+			if (total > 0) document.getElementById('bar').style.width = `${100 * loaded / total}%`;
+		},
+	}).then(() => { document.getElementById('wait').hidden = true; }, (error) => fail(error.message || error));
+}
+</script>
+</body>
+</html>

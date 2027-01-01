@@ -5,6 +5,9 @@ Scripts are added one at a time; the scene always runs with what exists so far.
 
 Android export: enable the `VIBRATE` permission or haptics stay silent.
 
+Phone playtest: `web/build.sh path/to/godot` makes a browser build in `build/web`
+that runs on Android and iPhone. It needs Godot's Web export templates.
+
 ## Node tree (`[x]` = built)
 
 ```
