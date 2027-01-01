@@ -8,6 +8,7 @@ extends Node
 @export var item: MusicBox
 
 const GRAB_RADIUS := 50.0               ## Pixels around the gear.
+const NEAR_MISS := 100.0                ## Around a loose gear, if nothing else is nearer.
 const ABOVE_FINGER := Vector2(0, -55)   ## Keeps the gear in sight while carried.
 const CARRY_HEIGHT := 0.14              ## Clears the drum, in the item's space.
 const POST_PULL := 0.24                 ## Within this of the post, it finds it.
@@ -55,9 +56,37 @@ func _gear_in_reach(screen: Vector2) -> bool:
 			return false
 	var camera := get_viewport().get_camera_3d()
 	var at := item.gear.global_position
-	if camera.unproject_position(at).distance_to(screen) > GRAB_RADIUS:
+	var away := camera.unproject_position(at).distance_to(screen)
+	if away > GRAB_RADIUS and not _near_miss(screen, away):
 		return false
-	var eye := camera.global_position
+	# Any part of it that shows will do: the drum often hides its middle.
+	for part: Vector3 in [Vector3.ZERO, Vector3(-0.17, 0, 0), Vector3(0.17, 0, 0), Vector3(0, 0, -0.12)]:
+		if _in_view(at + item.global_basis * part):
+			return true
+	return false
+
+
+## A finger just off a loose gear meant the gear, not the box. The crank keeps
+## its own touches, as does a tool in hand at the post or a seam.
+func _near_miss(screen: Vector2, away: float) -> bool:
+	if item.gear_seated or away > NEAR_MISS or away > item.crank_distance(screen):
+		return false
+	var busy := false
+	for tool in get_tree().get_nodes_in_group(&"hand_tools"):
+		if tool.in_hand and tool is Driver:
+			return false
+		busy = busy or tool.in_hand
+	if not busy:
+		return true
+	var camera := get_viewport().get_camera_3d()
+	for spot: Vector3 in [MusicBox.SPINDLE, MusicBox.CRACK, MusicBox.CUT]:
+		if camera.unproject_position(item.to_global(spot)).distance_to(screen) < away:
+			return false
+	return true
+
+
+func _in_view(at: Vector3) -> bool:
+	var eye := get_viewport().get_camera_3d().global_position
 	var hit := item.surface_at(eye, eye.direction_to(at))
 	return hit.is_empty() or eye.distance_to(hit.parent.to_global(hit.point)) \
 			> eye.distance_to(at) - 0.15

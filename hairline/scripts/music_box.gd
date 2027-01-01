@@ -23,14 +23,16 @@ const CRANK := Vector3(1.22, 0.0, 0.0)
 
 const SCREW_TURNS := 3.0        ## Turns until the lid lifts.
 const STRIP_TURNS := 0.75       ## Turns past tight before the slot strips.
-const PICK_SAFE_SPEED := 0.6    ## Box units per second. Faster scratches.
+const PICK_SAFE_SPEED := 1.8    ## Box units per second. Faster scratches.
+                                ## A person's normal rub runs at 0.5 to 1.5.
 const TOUCH_RADIUS := 0.38
 
 const IRON_HEAT := 400.0        ## Degrees per second with the tip held still.
 const COOLING := 0.8
 const FUSE_TEMP := 200.0
 const SCORCH_TEMP := 360.0
-const RUSH_SPEED := 0.6         ## Iron faster than this heats the metal, not the seam.
+const RUSH_SPEED := 1.8         ## Iron faster than this heats the metal, not the seam.
+const STEADY_SPEED := 0.45      ## From here up to a rush, the seam heats no slower.
 const STAIN_TEMP := 170.0       ## Smeared heat that discolours it for good.
 const WARP_TEMP := 120.0        ## The gear is resin: it softens early.
 const CLEAN_ENOUGH := 0.1       ## Corrosion the gear can still slide over.
@@ -309,7 +311,8 @@ func iron(at: Vector3, speed: float, delta: float) -> void:
 	var spot := &"crack" if local.distance_to(CRACK) < local.distance_to(CUT) else &"cut"
 	if local.distance_to(_spot_position(spot)) > TOUCH_RADIUS:
 		return
-	temperature[spot] += IRON_HEAT / (1.0 + speed * 3.0) * delta
+	var carried := speed if speed > RUSH_SPEED else minf(speed, STEADY_SPEED)
+	temperature[spot] += IRON_HEAT / (1.0 + carried * 3.0) * delta
 	if speed > RUSH_SPEED:
 		spread[spot] += IRON_HEAT * 0.6 * delta
 		if spread[spot] > STAIN_TEMP:
