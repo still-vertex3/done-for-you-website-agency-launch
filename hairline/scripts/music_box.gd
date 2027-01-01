@@ -30,6 +30,8 @@ const IRON_HEAT := 400.0        ## Degrees per second with the tip held still.
 const COOLING := 0.8
 const FUSE_TEMP := 200.0
 const SCORCH_TEMP := 360.0
+const RUSH_SPEED := 0.6         ## Iron faster than this heats the metal, not the seam.
+const STAIN_TEMP := 170.0       ## Smeared heat that discolours it for good.
 const WARP_TEMP := 120.0        ## The gear is resin: it softens early.
 const FUSE_LENGTH := {&"crack": 0.8, &"cut": 0.25}
 
@@ -43,6 +45,7 @@ var corrosion := 1.0
 var gear_seated := false
 var fused := {&"crack": 0.0, &"cut": 0.0}
 var temperature := {&"crack": 20.0, &"cut": 20.0}
+var spread := {&"crack": 20.0, &"cut": 20.0}  ## Heat smeared around each seam.
 var gear_temperature := 20.0
 var scars: Array[StringName] = []
 
@@ -67,6 +70,9 @@ var _crank: Node3D
 var _drum: Node3D
 var _rust: MeshInstance3D
 var _marks := {&"crack": [], &"cut": []}
+var _tints := {}
+var _listener: MeshInstance3D
+var _hiss := 0.0
 var _pry_marks: Array[MeshInstance3D] = []
 var _walls: Array[MeshInstance3D] = []
 var _teeth: Array[MeshInstance3D] = []
@@ -246,6 +252,7 @@ func frost(delta: float) -> void:
 		_set_frost(patch, minf(_frost_on(patch) + delta * 1.2, 0.85))
 	for spot: StringName in temperature:
 		temperature[spot] = lerpf(temperature[spot], 0.0, minf(delta * 3.0, 1.0))
+		spread[spot] = lerpf(spread[spot], 0.0, minf(delta * 3.0, 1.0))
 	gear_temperature = lerpf(gear_temperature, 0.0, minf(delta * 3.0, 1.0))
 	if corrosion > 0.1:
 		_set_corrosion(minf(corrosion + delta * 0.15, 1.6))
@@ -274,7 +281,8 @@ func _scrape_feedback(before: float, strain: float) -> void:
 		_buzz(int(lerpf(4.0, 16.0, strain)))
 
 
-## Seam iron. Too fast stays cold, too slow scorches. Heat reaches the gear.
+## Seam iron. Too slow scorches the seam. Too fast never fuses it, and smears
+## the heat into the metal around. Either kind of heat can reach the gear.
 func iron(at: Vector3, speed: float, delta: float) -> void:
 	if not is_open:
 		return
@@ -283,11 +291,66 @@ func iron(at: Vector3, speed: float, delta: float) -> void:
 	if local.distance_to(_spot_position(spot)) > TOUCH_RADIUS:
 		return
 	temperature[spot] += IRON_HEAT / (1.0 + speed * 3.0) * delta
+	if speed > RUSH_SPEED:
+		spread[spot] += IRON_HEAT * 0.6 * delta
+		if spread[spot] > STAIN_TEMP:
+			_stain(spot)
 	if temperature[spot] > SCORCH_TEMP:
 		_scar(StringName("scorched_" + spot), _spot_position(spot), self)
 	elif temperature[spot] > FUSE_TEMP:
-		fused[spot] = minf(fused[spot] + speed * delta / FUSE_LENGTH[spot], 1.0)
+		var before: float = fused[spot]
+		fused[spot] = minf(before + speed * delta / FUSE_LENGTH[spot], 1.0)
 		_refresh_marks(spot)
+		if before < 1.0 and fused[spot] >= 1.0:
+			_seam_closed(spot)
+			return
+	_hiss += delta
+	if _hiss > 0.12 and temperature[spot] > 80.0:
+		_hiss = 0.0
+		var danger := heat_danger(spot)
+		_sound(lerpf(300.0, 1500.0, danger), 30.0, 0.85, lerpf(-22.0, -8.0, danger))
+		_buzz(int(lerpf(3.0, 22.0, danger)))
+
+
+## 0 = safe, 1 = about to mark the metal, whether from dwelling or rushing.
+func heat_danger(spot: StringName) -> float:
+	return clampf(maxf(inverse_lerp(240.0, SCORCH_TEMP, temperature[spot]),
+			inverse_lerp(70.0, STAIN_TEMP, spread[spot])), 0.0, 1.0)
+
+
+func seam_position(spot: StringName) -> Vector3:
+	return _spot_position(spot)
+
+
+## True while the lamp is showing this seam.
+func is_seam_lit(spot: StringName) -> bool:
+	for mark: MeshInstance3D in _marks[spot]:
+		if mark.material_override.albedo_color.a > 0.35:
+			return true
+	return false
+
+
+func _seam_closed(spot: StringName) -> void:
+	_buzz(30)
+	if spot == &"crack":
+		_sound(780.0, 5.0, 0.0, -6.0)
+		return
+	# The ship is listening again: a low answer, and a light that never stops.
+	_sound(98.0, 2.5, 0.0, -2.0)
+	_listener.material_override.emission_enabled = true
+	var pulse := create_tween().set_loops()
+	pulse.tween_property(_listener.material_override, "emission_energy_multiplier", 1.0, 0.9)
+	pulse.tween_property(_listener.material_override, "emission_energy_multiplier", 0.15, 1.6)
+
+
+func _stain(spot: StringName) -> void:
+	var kind := StringName("stained_" + spot)
+	if kind in scars:
+		return
+	scars.append(kind)
+	_sound(95.0, 18.0, 0.7)
+	_buzz(60)
+	scarred.emit(kind)
 
 
 ## Lifts the gear out from under a finger's control rules.
@@ -369,7 +432,10 @@ func _update_heat(delta: float) -> void:
 	for spot: StringName in temperature:
 		temperature[spot] = lerpf(temperature[spot], 20.0, minf(COOLING * delta, 1.0))
 		var distance := gear.position.distance_to(_spot_position(spot))
-		reaching_gear = maxf(reaching_gear, temperature[spot] * exp(-distance * 1.5))
+		spread[spot] = lerpf(spread[spot], 20.0, minf(COOLING * delta, 1.0))
+		reaching_gear = maxf(reaching_gear,
+				maxf(temperature[spot], spread[spot]) * exp(-distance * 1.5))
+		_show_spread(spot)
 		var glow := clampf((temperature[spot] - 120.0) / 240.0, 0.0, 1.0)
 		for mark: MeshInstance3D in _marks[spot]:
 			var material: StandardMaterial3D = mark.material_override
@@ -380,6 +446,23 @@ func _update_heat(delta: float) -> void:
 		gear.scale = Vector3(1.12, 0.8, 0.9)
 		gear.rotation.z = 0.14
 		scarred.emit(&"warped")
+
+
+	# The tooth is sprung: a half-mended cut pulls open again as it cools.
+	if fused[&"cut"] < 1.0 and temperature[&"cut"] < FUSE_TEMP * 0.6:
+		fused[&"cut"] = maxf(fused[&"cut"] - delta * 0.5, 0.0)
+
+
+## A red flush while heat is spreading, and blue-violet oxide if it stayed.
+func _show_spread(spot: StringName) -> void:
+	var flush := clampf(inverse_lerp(40.0, STAIN_TEMP, spread[spot]), 0.0, 1.0)
+	var stained := StringName("stained_" + spot) in scars
+	var material: StandardMaterial3D = _tints[spot].material_override
+	material.albedo_color = Color(0.9, 0.25, 0.08, flush * 0.6)
+	if stained:
+		material.albedo_color = Color(0.24, 0.16, 0.5).lerp(Color(0.9, 0.25, 0.08), flush * 0.5)
+		material.albedo_color.a = 0.8
+	_tints[spot].visible = material.albedo_color.a > 0.01
 
 
 ## The listener behind the cut still draws power, so frost clears there first.
@@ -451,6 +534,10 @@ func _scar(kind: StringName, at: Vector3, parent: Node3D) -> void:
 	mark.rotation.y = 0.5
 	if kind.begins_with("scorched"):
 		mark.scale = Vector3(1.3, 1.0, 5.0)
+		# Soot, not a lid: the seam under it can still be seen and fused.
+		mark.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mark.material_override.albedo_color.a = 0.65
+		mark.material_override.render_priority = -1
 	_sound(95.0, 18.0, 0.7)
 	_buzz(60)
 	scarred.emit(kind)
@@ -611,6 +698,17 @@ func _build() -> void:
 		_marks[&"crack"].append(piece)
 	# The hairline: tiny, straight, deliberate
 	_marks[&"cut"].append(_box(self, Vector3(0.1, 0.006, 0.01), CUT - Vector3(0, 0.005, 0), dark))
+	# Metal around each seam, invisible until heat spreads into it
+	_tints[&"crack"] = _cylinder(self, 0.19, 0.004, CRACK - Vector3(0, 0.0025, 0), brass)
+	_tints[&"crack"].scale.x = 1.7
+	_tints[&"cut"] = _box(self, Vector3(0.1, 0.004, 0.25), CUT - Vector3(0, 0.0065, 0.02), steel)
+	for tint: MeshInstance3D in _tints.values():
+		tint.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		tint.material_override.render_priority = -1
+		tint.visible = false
+	# The listener: a dull bead on the comb until the cut is mended
+	_listener = _box(self, Vector3(0.05, 0.02, 0.05), Vector3(CUT.x, -0.135, 0.31), steel * 0.5)
+	_listener.material_override.emission = Color(0.0, 0.65, 0.75)
 	for spot: StringName in _marks:
 		for mark: MeshInstance3D in _marks[spot]:
 			mark.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

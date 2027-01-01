@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/music_box.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/lamp.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/chalk.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/driver.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/pick.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/seam_iron.gd" id="6"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -52,6 +53,11 @@ item = NodePath("../MusicBox")
 [node name="Pick" type="Node3D" parent="." node_paths=PackedStringArray("item")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, -1.24, 1.85)
 script = ExtResource("5")
+item = NodePath("../MusicBox")
+
+[node name="SeamIron" type="Node3D" parent="." node_paths=PackedStringArray("item")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, -1.2, 2.2)
+script = ExtResource("6")
 item = NodePath("../MusicBox")
 
 [node name="Lamp" type="Node3D" parent="." node_paths=PackedStringArray("item")]
