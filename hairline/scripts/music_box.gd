@@ -256,9 +256,22 @@ func pick(at: Vector3, speed: float, delta: float) -> void:
 	if not is_open or gear_seated or to_local(at).distance_to(SPINDLE) > TOUCH_RADIUS:
 		return
 	if speed > PICK_SAFE_SPEED:
-		_scar(&"scratched", SPINDLE + Vector3(0.16, -0.04, 0.05), self)
+		_scar(&"scratched", SPINDLE + Vector3(0.05, -0.04, -0.26), self)
 	elif speed > 0.02:
+		var before := corrosion
 		_set_corrosion(maxf(corrosion - speed * delta * 1.2, 0.0))
+		_scrape_feedback(before, speed / PICK_SAFE_SPEED)
+
+
+## Gritty ticks that turn shrill near the unsafe speed, then a clear ring
+## when the last of it comes away.
+func _scrape_feedback(before: float, strain: float) -> void:
+	if before > 0.05 and corrosion <= 0.05:
+		_sound(1570.0, 5.0, 0.0, -6.0)
+		_buzz(25)
+	elif floorf(before * 12.0) != floorf(corrosion * 12.0):
+		_sound(lerpf(400.0, 1800.0, strain * strain), 60.0, 0.6, -12.0)
+		_buzz(int(lerpf(4.0, 16.0, strain)))
 
 
 ## Seam iron. Too fast stays cold, too slow scorches. Heat reaches the gear.

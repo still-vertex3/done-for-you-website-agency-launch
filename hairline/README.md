@@ -18,7 +18,8 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 │  ├─ MusicBox (Node3D) [x]          music_box.gd   faults, heat, scars, tune
 │  ├─ Chalk (Node3D) [x]             chalk.gd       Mark: rings drawn on the item
 │  ├─ Driver (Node3D) [x]            driver.gd      one- or two-finger twist
-│  ├─ Pick, SeamIron, Striker, FrostCloth           one script each, same pattern
+│  ├─ Pick (Node3D) [x]              pick.gd        slow drag cleans, rushing scratches
+│  ├─ SeamIron, Striker, FrostCloth                 one script each, same pattern
 │  ├─ ReturnHatch (Node3D)           return_hatch.gd  push the item through = Return
 │  └─ Nudger (Node)                  nudger.gd      physical hints when stalled
 └─ Downtime (Node)                   downtime.gd    refuses a beat missing any of:
