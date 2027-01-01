@@ -13,10 +13,10 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 │  ├─ WorldEnvironment [x]
 │  ├─ Camera3D [x]
 │  ├─ Table (MeshInstance3D) [x]
-│  ├─ Lamp (Node3D) [x static]       lamp.gd        drag, sway, raking light
+│  ├─ Lamp (Node3D) [x]              lamp.gd        drag, sway, raking light
 │  │  └─ SpotLight3D [x]
 │  ├─ MusicBox (Node3D) [x]          music_box.gd   faults, heat, scars, tune
-│  ├─ Chalk (Node3D)                 chalk.gd       Mark: rings drawn on the item
+│  ├─ Chalk (Node3D) [x]             chalk.gd       Mark: rings drawn on the item
 │  ├─ ToolRoll (Node3D)              tool_roll.gd   pick up / put down, routes touch
 │  │  ├─ Striker
 │  │  ├─ FrostCloth

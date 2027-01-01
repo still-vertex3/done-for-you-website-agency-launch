@@ -1,6 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/music_box.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/lamp.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/chalk.gd" id="3"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -32,15 +34,21 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.3, 0)
 mesh = SubResource("table")
 surface_material_override/0 = SubResource("table_mat")
 
-[node name="Lamp" type="Node3D" parent="."]
-transform = Transform3D(0.63324, 0.47371, -0.61206, -0.00000, 0.79081, 0.61206, 0.77396, -0.38758, 0.50077, -2.2, 2.2, 1.8)
+[node name="MusicBox" type="Node3D" parent="."]
+script = ExtResource("1")
+
+[node name="Chalk" type="Node3D" parent="." node_paths=PackedStringArray("item")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, -1.24, 1.3)
+script = ExtResource("3")
+item = NodePath("../MusicBox")
+
+[node name="Lamp" type="Node3D" parent="." node_paths=PackedStringArray("item")]
+script = ExtResource("2")
+item = NodePath("../MusicBox")
 
 [node name="SpotLight3D" type="SpotLight3D" parent="Lamp"]
 light_color = Color(1, 0.82, 0.58, 1)
-light_energy = 9.0
+light_energy = 5.0
 shadow_enabled = true
 spot_range = 9.0
-spot_angle = 38.0
-
-[node name="MusicBox" type="Node3D" parent="."]
-script = ExtResource("1")
+spot_angle = 46.0

@@ -67,6 +67,8 @@ var _crank: Node3D
 var _drum: Node3D
 var _rust: MeshInstance3D
 var _marks := {&"crack": [], &"cut": []}
+var _pry_marks: Array[MeshInstance3D] = []
+var _walls: Array[MeshInstance3D] = []
 var _teeth: Array[MeshInstance3D] = []
 var _frost: Array[MeshInstance3D] = []
 var _audio: AudioStreamPlayer
@@ -129,6 +131,60 @@ func _crank_at(screen_position: Vector2) -> bool:
 
 # --- Tool contact ------------------------------------------------------------
 # Positions are global. Speeds are in box units per second.
+
+## Lamp. Damage shows when light skims its surface and vanishes under high light.
+## The deliberate hairline is finer, so it needs a lower lamp than the crack.
+func rake(light: Vector3) -> void:
+	for mark in _pry_marks:
+		_reveal(mark, light, 38.0, 55.0)
+	for mark: MeshInstance3D in _marks[&"crack"]:
+		_reveal(mark, light, 38.0, 55.0)
+	for mark: MeshInstance3D in _marks[&"cut"]:
+		_reveal(mark, light, 24.0, 34.0)
+
+
+func _reveal(mark: MeshInstance3D, light: Vector3, full: float, none: float) -> void:
+	var up := mark.global_basis.y.normalized()
+	var angle := rad_to_deg(asin(up.dot(mark.global_position.direction_to(light))))
+	var shown := 1.0 - smoothstep(full, none, angle) if angle > 0.0 else 0.0
+	var material: StandardMaterial3D = mark.material_override
+	# A seam glowing from the iron shows itself whatever the lamp does.
+	var glow := minf(material.emission_energy_multiplier, 1.0) if material.emission_enabled else 0.0
+	material.albedo_color.a = maxf(shown, glow)
+
+
+## Chalk. First surface a ray meets: {point, normal, parent, shape}, local to parent.
+func surface_at(from: Vector3, direction: Vector3) -> Dictionary:
+	var best := {}
+	var nearest := INF
+	var solids: Array = [[_lid, AABB(Vector3(-1.04, -0.04, -0.74), Vector3(2.08, 0.08, 1.48))]]
+	if is_open:
+		solids.append_array([
+			[self, AABB(Vector3(-0.92, -0.46, -0.62), Vector3(1.84, 0.11, 1.24))],
+			[self, AABB(Vector3(-1.0, -0.4, 0.62), Vector3(2.0, 0.8, 0.08))],
+			[self, AABB(Vector3(-1.0, -0.4, -0.7), Vector3(2.0, 0.8, 0.08))],
+			[self, AABB(Vector3(0.92, -0.4, -0.62), Vector3(0.08, 0.8, 1.24))],
+			[self, AABB(Vector3(-1.0, -0.4, -0.62), Vector3(0.08, 0.8, 1.24))],
+			[self, AABB(Vector3(-0.27, -0.34, 0.01), Vector3(1.18, 0.2025, 0.35))],
+			[self, AABB(Vector3(-0.475, -0.31, -0.33), Vector3(1.25, 0.34, 0.34))],
+		])
+	else:
+		solids.append([self, AABB(Vector3(-1.0, -0.46, -0.7), Vector3(2.0, 0.86, 1.4))])
+	for solid: Array in solids:
+		var parent: Node3D = solid[0]
+		var shape: AABB = solid[1]
+		var point: Variant = shape.intersects_ray(parent.to_local(from),
+				parent.global_basis.inverse() * direction)
+		if point == null or from.distance_to(parent.to_global(point)) >= nearest:
+			continue
+		nearest = from.distance_to(parent.to_global(point))
+		var side: Vector3 = (point - shape.get_center()) / (shape.size / 2.0)
+		var axis := side.abs().max_axis_index()
+		var normal := Vector3.ZERO
+		normal[axis] = signf(side[axis])
+		best = {"point": point, "normal": normal, "parent": parent, "shape": shape}
+	return best
+
 
 ## Driver. Positive loosens, negative tightens.
 func turn_screw(radians: float) -> void:
@@ -423,6 +479,10 @@ func _move_lid() -> void:
 	var target := Vector3(0.0, 0.95, -1.05) if is_open else _lid_rest()
 	_lid_tween.tween_property(_lid, "position", target, 0.6)
 	_lid_tween.tween_property(_lid, "rotation:x", -1.35 if is_open else 0.0, 0.6)
+	# Let a low lamp reach the bed of an open box instead of hitting the walls.
+	for wall in _walls:
+		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if is_open \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if is_open:
 		opened.emit()
 	else:
@@ -437,10 +497,10 @@ func _build() -> void:
 
 	# Case
 	_box(self, Vector3(2.0, 0.08, 1.4), Vector3(0, -0.42, 0), wood)
-	_box(self, Vector3(2.0, 0.8, 0.08), Vector3(0, 0.0, 0.66), wood)
-	_box(self, Vector3(2.0, 0.8, 0.08), Vector3(0, 0.0, -0.66), wood)
-	_box(self, Vector3(0.08, 0.8, 1.24), Vector3(0.96, 0.0, 0), wood)
-	_box(self, Vector3(0.08, 0.8, 1.24), Vector3(-0.96, 0.0, 0), wood)
+	_walls.append(_box(self, Vector3(2.0, 0.8, 0.08), Vector3(0, 0.0, 0.66), wood))
+	_walls.append(_box(self, Vector3(2.0, 0.8, 0.08), Vector3(0, 0.0, -0.66), wood))
+	_walls.append(_box(self, Vector3(0.08, 0.8, 1.24), Vector3(0.96, 0.0, 0), wood))
+	_walls.append(_box(self, Vector3(0.08, 0.8, 1.24), Vector3(-0.96, 0.0, 0), wood))
 	_box(self, Vector3(1.84, 0.03, 1.24), Vector3(0, -0.365, 0), brass * 0.7, 0.6)
 
 	# Lid, with a fresh bright screw slot and a pry mark beside it
@@ -457,6 +517,8 @@ func _build() -> void:
 		var pry := _box(_lid, Vector3(0.2 - i * 0.05, 0.014, 0.012),
 				Vector3(0.2 + i * 0.03, 0.045, 0.06 + 0.46 + i * 0.035), wood * 1.9)
 		pry.rotation.y = 0.35
+		pry.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pry_marks.append(pry)
 	for x in 7:
 		for z in 5:
 			var patch := _box(_lid, Vector3(0.28, 0.012, 0.27),
@@ -516,6 +578,7 @@ func _build() -> void:
 	_marks[&"cut"].append(_box(self, Vector3(0.1, 0.006, 0.01), CUT - Vector3(0, 0.005, 0), dark))
 	for spot: StringName in _marks:
 		for mark: MeshInstance3D in _marks[spot]:
+			mark.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mark.material_override.emission_enabled = true
 			mark.material_override.emission = Color(1.0, 0.35, 0.08)
 			mark.material_override.emission_energy_multiplier = 0.0
