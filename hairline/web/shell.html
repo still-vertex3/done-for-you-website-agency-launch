@@ -22,7 +22,15 @@ $GODOT_HEAD_INCLUDE
 <script>
 // The host serves only some file types, up to 32 MB each (see build.sh), so the
 // engine arrives in two parts and the game data as text. Hand Godot the originals.
-const realFetch = window.fetch.bind(window);
+const plainFetch = window.fetch.bind(window);
+// Godot never reports a failed engine download, so say it here.
+const realFetch = (url, options) => plainFetch(url, options).then((response) => {
+	if (!response.ok) fail(`${url}: ${response.status}`);
+	return response;
+}, (error) => {
+	fail(`${url}: ${error.message}`);
+	throw error;
+});
 window.fetch = (url, options) => {
 	if (String(url).endsWith('index.pck')) {
 		return realFetch('index.pck.txt', options).then(async (response) => {
