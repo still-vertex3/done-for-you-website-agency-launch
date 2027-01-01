@@ -17,12 +17,8 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 │  │  └─ SpotLight3D [x]
 │  ├─ MusicBox (Node3D) [x]          music_box.gd   faults, heat, scars, tune
 │  ├─ Chalk (Node3D) [x]             chalk.gd       Mark: rings drawn on the item
-│  ├─ ToolRoll (Node3D)              tool_roll.gd   pick up / put down, routes touch
-│  │  ├─ Striker
-│  │  ├─ FrostCloth
-│  │  ├─ Driver
-│  │  ├─ Pick
-│  │  └─ SeamIron
+│  ├─ Driver (Node3D) [x]            driver.gd      one- or two-finger twist
+│  ├─ Pick, SeamIron, Striker, FrostCloth           one script each, same pattern
 │  ├─ ReturnHatch (Node3D)           return_hatch.gd  push the item through = Return
 │  └─ Nudger (Node)                  nudger.gd      physical hints when stalled
 └─ Downtime (Node)                   downtime.gd    refuses a beat missing any of:
@@ -32,6 +28,9 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 
 Autoload: Ship (ship.gd)             saved results, heard clues, ending
 ```
+
+Tools join the `hand_tools` group and have `put_down()`, so only one is held at once.
+Touches are offered bottom of the tree first: keep Lamp last, MusicBox first.
 
 Endings come from the returned items' `connected` flags: nearly all = connected
 ship, nearly none = silent, mixed = selective.

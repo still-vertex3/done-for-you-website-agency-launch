@@ -186,21 +186,42 @@ func surface_at(from: Vector3, direction: Vector3) -> Dictionary:
 	return best
 
 
-## Driver. Positive loosens, negative tightens.
+## Driver. Positive loosens, negative tightens. The screw is soft: past tight it
+## creaks and strains, then strips. A stripped slot only catches half of each turn.
 func turn_screw(radians: float) -> void:
 	var was_open := is_open
-	var wanted := screw_out + radians / TAU
+	var turns := radians / TAU * (0.5 if &"stripped" in scars else 1.0)
+	var wanted := screw_out + turns
+	var before := screw_out - _overtight
 	screw_out = clampf(wanted, 0.0, SCREW_TURNS)
-	if wanted < 0.0:
-		_overtight -= wanted
-		if _overtight > STRIP_TURNS:
-			_scar(&"stripped", SCREW + Vector3(0.05, 0.02, 0.0), _lid)
-	else:
-		_overtight = 0.0
-	_screw.rotation.y = screw_out * TAU
+	_overtight = maxf(_overtight - (wanted if wanted < 0.0 else maxf(turns, 0.0)), 0.0)
+	if _overtight > STRIP_TURNS and not &"stripped" in scars:
+		_scar(&"stripped", SCREW + Vector3(0.05, 0.03, 0.0), _lid)
+	_turn_feedback(before, screw_out - _overtight)
+	# Past tight the head barely moves, however far the hand goes.
+	_screw.rotation.y = (screw_out - minf(_overtight, STRIP_TURNS) * 0.15) * TAU
 	_screw.position.y = SCREW.y - _lid_rest().y + screw_out * 0.05
 	if is_open != was_open:
 		_move_lid()
+
+
+## Where the driver's blade sits, turning with the slot.
+func screw_transform() -> Transform3D:
+	return _screw.global_transform.translated_local(Vector3(0, 0.02, 0))
+
+
+func _turn_feedback(before: float, after: float) -> void:
+	if floorf(before * 8.0) == floorf(after * 8.0):
+		return
+	if _overtight <= 0.0:
+		_sound(900.0, 80.0, 0.6, -14.0)
+		_buzz(6)
+	elif not &"stripped" in scars:
+		# Warnings before the strip: a rising creak, a harder buzz, a flinch.
+		var strain := _overtight / STRIP_TURNS
+		_sound(lerpf(200.0, 420.0, strain), 20.0, 0.35, -4.0)
+		_buzz(int(lerpf(15.0, 45.0, strain)))
+		_hop(lerpf(0.01, 0.04, strain))
 
 
 ## Striker. Returns 0 (clear ring) to 1 (dull thud over the crack).
@@ -476,9 +497,10 @@ func _move_lid() -> void:
 	if _lid_tween:
 		_lid_tween.kill()
 	_lid_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_parallel()
-	var target := Vector3(0.0, 0.95, -1.05) if is_open else _lid_rest()
+	var target := Vector3(0.0, 0.76, -1.36) if is_open else _lid_rest()
 	_lid_tween.tween_property(_lid, "position", target, 0.6)
-	_lid_tween.tween_property(_lid, "rotation:x", -1.35 if is_open else 0.0, 0.6)
+	# Propped on the back wall, face toward you, so its screw stays in reach.
+	_lid_tween.tween_property(_lid, "rotation:x", 0.5 if is_open else 0.0, 0.6)
 	# Let a low lamp reach the bed of an open box instead of hitting the walls.
 	for wall in _walls:
 		wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if is_open \

@@ -26,6 +26,7 @@ var _stub: MeshInstance3D
 
 
 func _ready() -> void:
+	add_to_group(&"hand_tools")
 	_home = position
 	_stub = MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
@@ -65,6 +66,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_finish_stroke()
 			_settle()
 		get_viewport().set_input_as_handled()
+
+
+func put_down() -> void:
+	if _drawing:
+		_drawing = false
+		_finish_stroke()
+	_touch = -1
+	in_hand = false
+	_settle()
 
 
 func _surface(screen: Vector2) -> Dictionary:
