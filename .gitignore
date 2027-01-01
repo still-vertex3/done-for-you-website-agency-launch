@@ -1,0 +1,12 @@
+# Customer requests and real prospects: never publish these
+data/
+leads/*
+!leads/leads.csv
+
+# Secrets
+.env
+.env.*
+
+# Generated
+*.zip
+__pycache__/

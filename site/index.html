@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip the Sign | Websites for local businesses</title>
+<meta name="description" content="We build fast, phone-friendly websites for local businesses. Fixed price, live in 10 business days. Ask for a free website check.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='8' width='32' height='18' rx='4' fill='%23d92c20'/%3E%3Cpath d='M8 8L16 1l8 7' fill='none' stroke='%231d3fb0' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Gabarito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1d3fb0;--deep:#142c80;--sun:#ffd65a;--red:#d92c20;--ink:#14193a;--soft:#e9eeff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.logo,.price{font-family:Gabarito,Figtree,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,60px);font-weight:800}
+h2{font-size:clamp(30px,3.6vw,44px);font-weight:800}
+h3{font-size:23px;font-weight:700}
+p{margin:0;max-width:62ch}
+a{color:inherit}
+.band{padding:clamp(52px,7vw,96px) max(5vw,18px)}
+.in{max-width:1200px;margin:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 24px;border:0;border-radius:8px;background:var(--red);color:#fff;font:700 17px Figtree,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:#b82218}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;box-shadow:0 0 0 3px var(--ink)}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #d6dcf3}
+header .in{display:flex;align-items:center;gap:28px;padding:10px 18px;max-width:1240px}
+.logo{font-size:23px;font-weight:800;color:var(--blue);text-decoration:none;margin-right:auto;white-space:nowrap}
+nav{display:flex;gap:26px}nav a{text-decoration:none;font-weight:600;padding:10px 0}nav a:hover{text-decoration:underline}
+header .btn{min-height:44px;padding:8px 18px;font-size:16px;white-space:nowrap}
+
+.hero{background:var(--blue);color:#fff;padding:0 0 0 max(5vw,18px);overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;max-width:none;align-items:end}
+.hero .txt{align-self:center;padding-block:56px;max-width:600px;justify-self:end}
+.hero p{font-size:20px;margin:20px 0 28px;max-width:44ch}
+.hero small{display:block;margin-top:16px;font-size:15.5px;color:#dfe6ff}
+.hero svg{display:block;width:100%;height:auto;max-height:640px}
+.closed{animation:away .35s 1.1s ease-in both}.open{animation:come .35s 1.45s ease-out both}
+.closed,.open{transform-box:fill-box;transform-origin:center}
+@keyframes away{to{transform:scaleX(0)}}@keyframes come{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.closed{display:none;animation:none}.open{animation:none}html{scroll-behavior:auto}}
+
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px)}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 40px}
+.list p{margin-top:6px}
+.lead{font-size:19px;margin-top:16px}
+
+.sun{background:var(--sun)}
+.examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 36px;margin-top:40px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:18px}
+figure{margin:0}figcaption{font-weight:700;margin-bottom:8px;font-size:15.5px}
+.ph{aspect-ratio:9/17;border:5px solid var(--ink);border-radius:20px;background:#fff;overflow:hidden;position:relative;container-type:inline-size}
+.ph *{margin:0}
+.old{background:#fff;font-family:"Times New Roman",serif;font-size:3.6cqw;line-height:1.3;color:#222;height:100%}
+.old .top{padding:3cqw;text-align:center;font-size:6cqw;font-weight:700}
+.old .links{display:flex;gap:2cqw;padding:1.5cqw 2cqw;font-size:3cqw;text-decoration:underline;white-space:nowrap}
+.old .body{display:grid;grid-template-columns:28% 1fr;gap:3cqw;padding:3cqw}
+.old .miss{border:1px solid #999;height:30cqw;display:grid;place-items:center;color:#777;background:#f3f3f3;text-align:center}
+.old .foot{padding:3cqw;border-top:1px solid #aaa;margin-top:3cqw;color:#555}
+.none{height:100%;background:#fff;padding:9cqw 7cqw;font-size:7.5cqw;line-height:1.35;color:#3c4043}
+.none .q{border:1px solid #c8ccd4;border-radius:20cqw;padding:3cqw 6cqw;margin-bottom:9cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.none b{display:block;font-size:9cqw;color:#202124}.none .r{border-top:1px solid #dfe2e8;padding:6cqw 0}.none .r i{font-style:normal;color:#b3261e;font-weight:600}
+.new{height:100%;display:flex;flex-direction:column;color:var(--t);background:var(--b);font-size:7.2cqw;line-height:1.35}
+.new svg{width:100%;height:auto;flex:none;display:block}
+.new .c{padding:7cqw;display:flex;flex-direction:column;gap:4cqw;flex:1}
+.new b{font:800 12.5cqw/1.05 Gabarito,sans-serif}
+.new .call{margin-top:auto;background:var(--a);color:var(--at);text-align:center;font-weight:700;padding:5cqw 2cqw;border-radius:3cqw;font-size:8cqw}
+.examples p{margin-top:6px}
+.note{margin-top:14px;font-weight:600}
+
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:40px;padding:0;list-style:none}
+.steps li{border-top:6px solid var(--blue);padding:18px 24px 0 0}
+.steps li:last-child{border-color:var(--red)}
+.steps b{display:block;color:var(--blue);margin-bottom:4px}.steps p{margin-top:6px}
+
+.blue{background:var(--blue);color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+.plans>div{background:#fff;color:var(--ink);border-radius:12px;padding:28px;display:flex;flex-direction:column}
+.price{font-size:50px;font-weight:800;margin:14px 0 4px;color:var(--blue)}.price span{font-size:20px}
+.plans ul{margin:18px 0 24px;padding-left:20px}.plans li{margin-bottom:8px}.plans .btn{margin-top:auto}
+
+details{border-bottom:1px solid #c4cdec}
+summary{cursor:pointer;padding:18px 0;font-weight:700;font-size:19px}
+details p{padding:0 0 20px}
+
+.ask{background:var(--soft)}
+form{background:#fff;border-radius:12px;padding:clamp(20px,3vw,36px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.full{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:16px}
+input:not([type=radio]),textarea{width:100%;margin-top:6px;min-height:48px;padding:10px 12px;border:1.5px solid #7f8ab8;border-radius:7px;font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:#fff}
+textarea{min-height:92px;resize:vertical}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+legend{font-weight:600;font-size:16px;margin-bottom:8px;padding:0}
+.opt{display:flex;gap:10px;align-items:center;border:1.5px solid #7f8ab8;border-radius:7px;padding:10px 14px;min-height:52px;cursor:pointer}
+.opt:has(:checked){border-color:var(--blue);background:var(--soft)}
+.opt input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
+.trap{position:absolute;left:-9999px}
+.hint{font-size:15px;color:#454d78}
+#status{font-weight:600}#status.bad{color:#b3190f}
+form .btn{width:100%}.btn:disabled{opacity:.6;cursor:wait}
+#done{background:#fff;border-radius:12px;padding:36px}#done p{margin:12px 0 22px}
+footer{background:var(--deep);color:#fff;padding:40px max(5vw,18px)}
+footer .in{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
+footer .logo{color:#fff}footer p{font-size:15.5px}
+[hidden]{display:none!important}
+
+@media(max-width:940px){
+ nav{display:none}
+ .two,.plans{grid-template-columns:minmax(0,1fr)}
+ .examples{grid-template-columns:minmax(0,1fr)}
+ .examples article{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:center}
+ .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 0}
+}
+@media(max-width:680px){
+ .hero{padding:0}.hero .in{grid-template-columns:minmax(0,1fr);gap:0}
+ .hero .txt{padding:44px 18px 28px}
+ .hero svg{max-height:none}
+ .examples article{display:block}.list,form,fieldset{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="logo" href="#top">Flip the Sign</a>
+  <nav aria-label="Main"><a href="#included">What you get</a><a href="#examples">Before and after</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <a class="btn" href="#ask">Free website check</a>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="in">
+  <div class="txt">
+    <h1>Your shop is open. Your website should be too.</h1>
+    <p>We build local businesses a website that works on a phone and makes it easy to call, book or visit. Fixed price, live in 10 business days.</p>
+    <a class="btn" href="#ask">Get my free website check</a>
+    <small>No website yet? We'll check what customers find when they search for you.</small>
+  </div>
+  <svg viewBox="0 0 640 600" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A shopfront with a lit window and a sign on the door turning from closed to open">
+    <defs>
+      <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0b0"/><stop offset="1" stop-color="#ffcf4d"/></linearGradient>
+      <clipPath id="win"><rect x="66" y="226" width="270" height="244"/></clipPath>
+      <clipPath id="dr"><rect x="424" y="212" width="146" height="232"/></clipPath>
+    </defs>
+    <rect x="20" width="620" height="560" fill="#f4f6ff"/><path d="M20 0h620v32H20z" fill="#d5ddfa"/>
+    <rect x="40" y="52" width="580" height="74" fill="#142c80"/><rect x="40" y="120" width="580" height="6" fill="#0d1f5e"/>
+    <text x="330" y="103" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="42" fill="#ffd65a">Your business here</text>
+    <rect x="50" y="210" width="302" height="276" fill="#142c80"/><rect x="66" y="226" width="270" height="244" fill="url(#glow)"/>
+    <g clip-path="url(#win)">
+      <path d="M120 220v40M200 220v58M280 220v40" stroke="#142c80" stroke-width="3"/>
+      <path d="M98 282a22 22 0 0144 0zM178 300a22 22 0 0144 0zM258 282a22 22 0 0144 0z" fill="#d92c20"/>
+      <path d="M120 260a22 22 0 0122 22h-14zM200 278a22 22 0 0122 22h-14zM280 260a22 22 0 0122 22h-14z" fill="#a81d13"/>
+      <rect x="66" y="392" width="270" height="12" fill="#b9721d"/><rect x="66" y="404" width="270" height="66" fill="#d98d2b"/>
+      <path d="M88 392v-34h40v34z" fill="#1d3fb0"/><path d="M114 358h14v34h-14z" fill="#142c80"/><path d="M108 358c-26-16-22-44-6-52 2 16 6 22 6 32 2-14 10-24 22-26 4 22-6 38-22 46z" fill="#2c8a50"/>
+      <path d="M160 392c0-26 62-26 62 0z" fill="#fff"/><path d="M200 374c14 2 22 9 22 18h-16z" fill="#dfe4f5"/><rect x="150" y="388" width="82" height="5" fill="#142c80"/>
+      <path d="M262 392l6-46h32l6 46z" fill="#d92c20"/><path d="M290 346h10l6 46h-10z" fill="#a81d13"/><path d="M274 346v-12a10 10 0 0120 0v12" fill="none" stroke="#142c80" stroke-width="4"/>
+      <path d="M66 226h90L66 400z" fill="#fff" opacity=".28"/>
+    </g>
+    <rect x="50" y="486" width="302" height="74" fill="#1d3fb0"/><path d="M66 502h128v42H66zM208 502h128v42H208z" fill="#2b50cb"/>
+    <rect x="398" y="186" width="198" height="374" fill="#142c80"/><rect x="408" y="196" width="178" height="364" fill="#d92c20"/><rect x="576" y="196" width="10" height="364" fill="#a81d13"/>
+    <rect x="424" y="212" width="146" height="232" fill="url(#glow)"/>
+    <g clip-path="url(#dr)"><path d="M424 212h80l-80 150z" fill="#fff" opacity=".3"/></g>
+    <rect x="424" y="466" width="146" height="74" fill="#bb2318"/>
+    <rect x="556" y="450" width="10" height="44" rx="5" fill="#ffd65a"/>
+    <path d="M497 262l-46 44M497 262l46 44" stroke="#14193a" stroke-width="3"/><circle cx="497" cy="261" r="6" fill="#14193a"/>
+    <g class="closed"><rect x="436" y="304" width="122" height="64" rx="7" fill="#14193a"/><rect x="442" y="310" width="110" height="52" rx="4" fill="none" stroke="#fff" stroke-width="2"/><text x="497" y="346" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="27" fill="#fff">CLOSED</text></g>
+    <g class="open"><rect x="436" y="304" width="122" height="64" rx="7" fill="#fff"/><rect x="442" y="310" width="110" height="52" rx="4" fill="none" stroke="#d92c20" stroke-width="3"/><text x="497" y="349" text-anchor="middle" font-family="Gabarito,sans-serif" font-weight="800" font-size="36" fill="#d92c20">OPEN</text></g>
+    <g id="awning"></g>
+    <path d="M0 560h640v40H0z" fill="#0f2268"/><path d="M398 560h198l24 14H374z" fill="#ffd65a"/>
+  </svg>
+</div></section>
+
+<section class="band" id="included"><div class="in two">
+  <div><h2>Make it easy for the person on their phone</h2>
+  <p class="lead">If your site is slow, tiny or missing, they tap the next name on the list. We fix that, and you don't have to learn any software.</p></div>
+  <div class="list">
+    <div><h3>Built for thumbs</h3><p>Readable text, big buttons and a phone number that dials when you tap it.</p></div>
+    <div><h3>Written for you</h3><p>Answer a few questions. We write the pages, and you approve every word.</p></div>
+    <div><h3>Ready for local search</h3><p>Your services, area, hours and address set up so Google can read them.</p></div>
+    <div><h3>Yours to keep</h3><p>The domain and the finished site belong to you, even if you leave us.</p></div>
+  </div>
+</div></section>
+
+<section class="band sun" id="examples"><div class="in">
+  <h2>Same business, before and after</h2>
+  <p class="note">These are concept designs for made-up businesses. They show the kind of problems we fix.</p>
+  <div class="examples" id="ex"></div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>From first hello to live site</h2>
+  <ol class="steps">
+    <li><b>Before you pay</b><h3>Free website check</h3><p>We look at your site, or your search results, and send you the three things worth fixing first.</p></li>
+    <li><b>10 minutes</b><h3>Site walkthrough</h3><p>We share a screen and show you what customers see. You get a fixed price.</p></li>
+    <li><b>Days 1 to 5</b><h3>First draft</h3><p>You send photos and details. We send a real page you can open on your phone.</p></li>
+    <li><b>By day 10</b><h3>You're live</h3><p>Two rounds of changes, then we test everything and switch it on.</p></li>
+  </ol>
+</div></section>
+
+<section class="band blue" id="pricing"><div class="in">
+  <h2>Simple, fixed pricing</h2>
+  <p class="lead">Half to start, half when you approve the site. If you don't like the first draft, tell us before we start changes and we'll refund your deposit.</p>
+  <div class="plans">
+    <div><h3>Starter site</h3><div class="price">$950</div><p>For businesses with no website.</p><ul><li>One long page with your services, area, photos and reviews</li><li>Tap to call and a contact form</li><li>Copywriting included</li><li>Two rounds of changes</li></ul><a class="btn" href="#ask">Start with a free check</a></div>
+    <div><h3>Redesign</h3><div class="price">$1,950</div><p>For a site that's old, slow or broken on phones.</p><ul><li>Up to six pages, rebuilt from scratch</li><li>Your good content moved and tidied</li><li>Old links forwarded to the new pages</li><li>Two rounds of changes</li></ul><a class="btn" href="#ask">Start with a free check</a></div>
+    <div><h3>Monthly care</h3><div class="price">$99<span> a month</span></div><p>Optional. Cancel any time.</p><ul><li>Hosting and security</li><li>Up to one hour of edits each month</li><li>Changes made within two business days</li><li>A monthly check of forms, links and speed</li></ul><a class="btn" href="#ask">Start with a free check</a></div>
+  </div>
+</div></section>
+
+<section class="band" id="faq"><div class="in two">
+  <h2>Questions owners ask us</h2>
+  <div>
+    <details open><summary>What happens in the free website check?</summary><p>We open your site on a phone and look at speed, readability, broken links and how easy it is to contact you. You get a short summary by email within two business days. There's no obligation.</p></details>
+    <details><summary>I don't have a website at all. Can you still help?</summary><p>Yes. We'll look at what people find when they search for you, then show you what a one-page site could do.</p></details>
+    <details><summary>When does the 10-day clock start?</summary><p>When we have your deposit, your completed questions and your photos. If feedback takes longer than a day or two, the launch date moves with it.</p></details>
+    <details><summary>Do I own the website?</summary><p>Yes. Once the final payment is made, the site files and content are yours. Your domain is registered in your name from the start.</p></details>
+    <details><summary>Do I have to take the monthly plan?</summary><p>No. Without it, we hand over the files and help you set up your own hosting account. With it, we look after hosting and changes for you.</p></details>
+    <details><summary>What isn't included?</summary><p>Online stores, custom booking systems, logo design and photography. Domain registration is paid by you directly, usually around $12 to $25 a year. If you need more, we'll quote it first.</p></details>
+    <details><summary>Will you get me to the top of Google?</summary><p>Nobody can honestly promise that. We set up the basics properly, so Google can understand what you do and where you do it.</p></details>
+    <details><summary>Do you use AI?</summary><p>Yes, to draft and build faster, which is how we keep the price down. A person checks every page, and you approve the facts before launch.</p></details>
+  </div>
+</div></section>
+
+<section class="band ask" id="ask"><div class="in two">
+  <div><h2>Get your free website check</h2><p class="lead">Tell us where to look. We'll email you the three things worth fixing first, within two business days.</p><p class="lead">Not ready yet? Join the waitlist and we'll let you know when the next build slots open.</p></div>
+  <div>
+  <form id="form">
+    <fieldset class="full"><legend>What would you like?</legend>
+      <label class="opt"><input type="radio" id="r1" name="request_type" value="audit" checked>A free website check</label>
+      <label class="opt"><input type="radio" id="r2" name="request_type" value="waitlist">A place on the waitlist</label>
+    </fieldset>
+    <label>Your name<input id="name" name="name" autocomplete="name" required maxlength="120"></label>
+    <label>Business name<input id="business" name="business_name" autocomplete="organization" required maxlength="160"></label>
+    <label>Email<input id="email" name="email" type="email" autocomplete="email" required maxlength="200"></label>
+    <label>Phone (optional)<input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+    <label>City (optional)<input id="city" name="city" autocomplete="address-level2" maxlength="100"></label>
+    <label>Current website (optional)<input id="website" name="website_url" inputmode="url" placeholder="Leave blank if none" maxlength="300"></label>
+    <label class="full">Anything bothering you about it? (optional)<textarea id="notes" name="notes" maxlength="1000"></textarea></label>
+    <label class="trap" aria-hidden="true">Leave this empty<input name="company_fax" tabindex="-1" autocomplete="off"></label>
+    <div class="full"><button class="btn" id="send">Send my request</button></div>
+    <p class="full" id="status" role="status" hidden></p>
+    <p class="hint full">We use these details only to reply to you about your website. We don't sell them or share them for marketing. Ask us to delete them at any time.</p>
+  </form>
+  <div id="done" tabindex="-1" hidden><h3 id="doneTitle"></h3><p id="doneText"></p><a class="btn" id="book" hidden>Pick a 10-minute walkthrough</a></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="in"><div><div class="logo">Flip the Sign</div><p>Websites for local businesses.</p></div><p id="contact"></p></div></footer>
+
+<script>
+{
+// ---- Edit these before launch ----
+const CONFIG = {
+  formEndpoint: '/api/request', // local server.py. When live, paste your form service URL here.
+  bookingUrl: '',               // your calendar link, e.g. https://cal.com/you/walkthrough
+  email: '',                    // shown in the footer
+  phone: ''                     // shown in the footer
+};
+
+const $ = id => document.getElementById(id);
+
+// Awning stripes
+let stripes = '';
+for (let i = 0; i < 12; i++) {
+  const x = 30 + i * 50, fill = i % 2 ? '#fff' : '#d92c20', lip = i % 2 ? '#d5ddfa' : '#a81d13';
+  stripes += `<path d="M${40 + i * 48.4} 126h48.4L${x + 50} 184H${x}z" fill="${fill}"/><path d="M${x} 184h50v8a25 18 0 01-50 0z" fill="${lip}"/>`;
+}
+$('awning').innerHTML = stripes;
+
+// Before and after concepts (all businesses are fictional)
+const oldSite = (name, bg, fg, links, text, foot) => `<div class="old"><div class="top" style="background:${bg};color:${fg}">${name}</div><div class="links">${links}</div><div class="body"><div class="miss">image not found</div><div>${text}</div></div><div class="body"><div class="miss">image not found</div><div>${text}</div></div><div class="foot">${foot}</div></div>`;
+const newSite = (c, art, title, text, call) => `<div class="new" style="--b:${c[0]};--t:${c[1]};--a:${c[2]};--at:${c[3]}"><svg viewBox="0 0 200 130" aria-hidden="true">${art}</svg><div class="c"><b>${title}</b><p>${text}</p><div class="call">${call}</div></div></div>`;
+const examples = [
+  {name: 'Plumber', fix: 'The old page was a desktop layout squeezed onto a phone, with the number buried in the footer. Now the first thing you see is a call button.',
+   before: oldSite('HARGROVE PLUMBING CO.', '#003399', '#ffff66', 'Home | About Us | Services | Links | Guestbook | Contact', 'Welcome to our website! We have been proudly serving the area with all types of plumbing work including repairs, installation, drains, water heaters and much more. Please see our Services page for a complete list.', 'For service call 555-0142 during office hours. Best viewed at 1024x768.'),
+   after: newSite(['#fff','#0c2f4a','#e4572e','#fff'], '<path d="M0 0h200v130H0z" fill="#bfe3f5"/><path d="M0 92h200v38H0z" fill="#2b7ba6"/><path d="M52 92V58a22 22 0 0122-22h42a24 24 0 0124 24v8h-22v-6a6 6 0 00-6-6H78a4 4 0 00-4 4v32z" fill="#8a9fb0"/><path d="M52 92V58a22 22 0 0122-22h42v8H76a16 16 0 00-16 16v32z" fill="#c9d6e0"/><path d="M86 36V22h18v14zM76 14h38v9H76z" fill="#e4572e"/><path d="M129 78c8 10 9 20 0 20s-8-10 0-20z" fill="#2b7ba6"/>', 'Burst pipe? We’re on it.', 'Same-day plumbing repairs across Hargrove.', 'Call 555-0142')},
+  {name: 'Bakery', fix: 'With no website, customers only found a bare listing with no menu or hours. Now they can see what’s baking and order ahead.',
+   before: '<div class="none"><div class="q">juniper street bakery</div><div class="r"><b>Juniper Street Bakery</b>Bakery<br><i>No website</i><br>Hours not listed<br>Menu not listed</div><div class="r"><b>Another bakery nearby</b>Open now<br>See menu</div></div>',
+   after: newSite(['#fff3ea','#4a1d2b','#b0244b','#fff'], '<path d="M0 0h200v130H0z" fill="#f2a7b5"/><path d="M0 104h200v26H0z" fill="#b0244b"/><path d="M36 104c-10-44 28-66 64-66s74 22 64 66z" fill="#d98a3d"/><path d="M36 104c-10-44 28-66 64-66 10 0 20 2 30 5-44 2-74 24-72 61z" fill="#edab62"/><path d="M72 52l12 24M98 46l10 26M126 52l6 24" stroke="#8d4a17" stroke-width="5" stroke-linecap="round"/>', 'Fresh bread from 7am', 'Sourdough, pastries and cakes on Juniper Street.', 'Order for pickup')},
+  {name: 'Barber', fix: 'The old site had missing photos, a dead booking link and prices from years ago. Now booking takes one tap.',
+   before: oldSite('Dell’s Barber Shop', '#111', '#f33', 'HOME | PRICES (2014) | GALLERY | BOOK (404)', 'Under construction!! Check back soon for new pictures of our shop. To make an appointment please click the BOOK link above or come in. Walk ins welcome most days.', 'Copyright 2014. Page not found: booking.html'),
+   after: newSite(['#17352f','#fff','#ffcf5c','#17352f'], '<path d="M0 0h200v130H0z" fill="#8cc4b5"/><path d="M0 112h200v18H0z" fill="#0f2520"/><path d="M88 96h24v18H88zM66 110h68v8H66z" fill="#5c6f6a"/><path d="M58 76h84v20H58z" fill="#c0392b"/><path d="M68 22h56v56H68z" fill="#d9503f"/><path d="M112 22h12v56h-12z" fill="#a52c20"/><path d="M78 8h36v14H78z" fill="#d9503f"/><path d="M50 62h18v10H50zM124 62h26v10h-26z" fill="#e8ecea"/>', 'Sharp cuts, no waiting', 'Book a chair with Dell. Cuts from $28.', 'Book a cut')}
+];
+$('ex').innerHTML = examples.map(e => `<article><div class="pair"><figure><figcaption>Before</figcaption><div class="ph">${e.before}</div></figure><figure><figcaption>After</figcaption><div class="ph">${e.after}</div></figure></div><div><h3>${e.name}</h3><p>${e.fix}</p></div></article>`).join('');
+
+// Footer contact
+const contact = $('contact');
+const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; return a; };
+if (CONFIG.email) contact.append(link('mailto:' + CONFIG.email, CONFIG.email), ' ');
+if (CONFIG.phone) contact.append(link('tel:' + CONFIG.phone.replace(/[^\d+]/g, ''), CONFIG.phone));
+
+// Form
+$('form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const form = ev.target, status = $('status'), data = Object.fromEntries(new FormData(form));
+  $('send').disabled = true;
+  status.hidden = false; status.className = 'full'; status.textContent = 'Sending…';
+  try {
+    const res = await fetch(CONFIG.formEndpoint, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', Accept: 'application/json'},
+      body: JSON.stringify(data)
+    });
+    const reply = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof reply.error === 'string' ? reply.error : 'Your request didn’t send. Please try again in a minute.');
+    const audit = data.request_type === 'audit';
+    $('doneTitle').textContent = audit ? 'Got it. We’ll take a look.' : 'You’re on the waitlist.';
+    $('doneText').textContent = audit ? 'Your website check will arrive by email within two business days.' : 'We’ll email you when the next build slots open.';
+    if (audit && CONFIG.bookingUrl) { $('book').href = CONFIG.bookingUrl; $('book').hidden = false; }
+    form.hidden = true; $('done').hidden = false; $('done').focus();
+  } catch (err) {
+    status.classList.add('bad');
+    status.textContent = err instanceof TypeError ? 'Your request didn’t send. Check your connection and try again.' : err.message;
+  } finally { $('send').disabled = false; }
+});
+}
+</script>
+</body>
+</html>
