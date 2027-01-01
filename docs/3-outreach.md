@@ -85,7 +85,7 @@ Then stop. Set the status to `not_now`. Wait at least six months, and only write
 
 ## Call script (2 to 3 minutes)
 
-Most business-to-business sales calls are exempt from the US Do Not Call rules, but some states are stricter and many owners use a personal cell. So dial by hand, never use recorded messages, call in business hours, and stop if asked. Trades often pick up before 8:30 or after 4.
+Most business-to-business sales calls are exempt from the US Do Not Call rules, but some states are stricter and many owners use a personal cell. **Ohio may require you to register and post a bond before you call. See `campaigns/plumbers-sunbury-ohio.md`.** Dial by hand, never use recorded messages, call in business hours, and stop if asked. Trades often pick up before 8:30 or after 4.
 
 **Open**
 

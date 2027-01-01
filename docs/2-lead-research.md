@@ -15,7 +15,7 @@ A good lead has recent reviews, looks busy, is owner-run, and has a problem you 
 
 ## Searches to paste
 
-Replace `plumber` and `Tulsa`.
+Replace `plumber` and `Tulsa`. For Sunbury, Ohio, use the ready-made list in `campaigns/plumbers-sunbury-ohio.md`.
 
 ### No website: Google Maps
 

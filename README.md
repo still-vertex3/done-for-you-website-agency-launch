@@ -10,6 +10,7 @@
 | `docs/3-outreach.md` | Three emails and the call script |
 | `docs/4-sales-flow.md` | CTA, calendar setup, walkthrough, pricing, close |
 | `docs/5-delivery-playbook.md` | Build checklist and prompt chain |
+| `campaigns/plumbers-sunbury-ohio.md` | **Your first campaign:** searches and emails ready to use |
 
 **This repository is public.** Git ignores `data/` and everything in `leads/` except the blank template, so customer and prospect details stay on your computer. Don't put real names, emails or phone numbers in `leads/leads.csv`.
 
@@ -36,4 +37,4 @@ Live requests then arrive in the form service, which can export them as CSV. The
 2. **Day 2:** Put the landing page online.
 3. **Day 3:** Build one practice site with the delivery playbook, for a friend's business or a made-up one. Time yourself. If 10 business days looks tight, change the promise before you sell it.
 4. **Day 4:** Add 25 leads in one trade and one city.
-5. **Day 5:** Send the first 10 emails by hand and call the leads that list a phone number but no email.
+5. **Day 5:** Send the first 10 emails by hand and visit the shops that list no email. Read the Ohio phone note in the campaign file before cold calling.
