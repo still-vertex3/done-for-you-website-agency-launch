@@ -41,6 +41,10 @@ const STEADY_SPEED := 0.45      ## From here up to a rush, the seam heats no slo
 const STAIN_TEMP := 170.0       ## Smeared heat that discolours it for good.
 const WARP_TEMP := 120.0        ## The gear is resin: it softens early.
 const CLEAN_ENOUGH := 0.1       ## Corrosion the gear can still slide over.
+const GRACE := 1.2              ## Seconds of warning before a tool leaves a mark.
+const GRACE_HOLD := 0.35        ## Turning round mid-stroke does not end the rush.
+const SPREAD_WARNING := 70.0    ## Smeared heat worth a warning.
+const HEAT_WARNING := 310.0     ## Hotter than any moving iron makes a seam.
 const NEARLY_CLEAN := 0.25      ## The last of it comes away without a scratch.
 const FUSE_LENGTH := {&"crack": 0.8, &"cut": 0.25}
 
@@ -50,6 +54,8 @@ const CUT_NOTE := 5             ## The tooth Oda's cut silences.
 # --- State. Everything another script or a save file needs. ---
 var screw_out := 0.0            ## 0 = tight, SCREW_TURNS = free.
 var corrosion := 1.0
+var _risky_for := {}            ## Scar kind -> seconds it has been courted.
+var _risky_left := {}           ## Scar kind -> seconds until that is forgotten.
 var screw_spared := false       ## Held by the note until its warning has been read.
 var gear_seated := false
 var fused := {&"crack": 0.0, &"cut": 0.0}
@@ -110,6 +116,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_heat(delta)
+	_forget_risks(delta)
 	_update_frost(delta)
 	_slide_gear(delta)
 	_update_winding(delta)
@@ -307,12 +314,43 @@ func frost(delta: float) -> void:
 		_set_corrosion(minf(corrosion + delta * 0.15, 1.6))
 
 
+## Keeps count of how long a tool has been asking for this scar. A mark already
+## made is not asked for twice.
+func _court(kind: StringName, now: bool, delta: float) -> float:
+	if kind in scars:
+		_risky_left.erase(kind)
+	elif now:
+		_risky_left[kind] = GRACE_HOLD
+	if not _risky_left.has(kind):
+		_risky_for.erase(kind)
+		return 0.0
+	_risky_for[kind] = _risky_for.get(kind, 0.0) + delta
+	return _risky_for[kind]
+
+
+func _forget_risks(delta: float) -> void:
+	for kind: StringName in _risky_left.keys():
+		_risky_left[kind] -= delta
+		if _risky_left[kind] <= 0.0:
+			_risky_left.erase(kind)
+			_risky_for.erase(kind)
+
+
+## The scar a tool is about to leave, or &"" while all is well.
+func risk() -> StringName:
+	return _risky_left.keys().back() if not _risky_left.is_empty() else &""
+
+
 ## Pick. Slow strokes lift corrosion, fast ones gouge the brass.
 func pick(at: Vector3, speed: float, delta: float) -> void:
 	if not is_open or gear_seated or to_local(at).distance_to(SPINDLE) > TOUCH_RADIUS:
 		return
-	if speed > PICK_SAFE_SPEED and corrosion > NEARLY_CLEAN:
+	var rushed := speed > PICK_SAFE_SPEED and corrosion > NEARLY_CLEAN
+	var risky := _court(&"scratched", rushed, delta)
+	if rushed and risky >= GRACE:
 		_scar(&"scratched", SPINDLE + Vector3(0.05, -0.04, -0.26), self)
+	elif rushed or risky > 0.0:
+		pass  # A rushing pick skates over the rust, so hurrying gains nothing.
 	elif speed > 0.02:
 		var before := corrosion
 		_set_corrosion(maxf(corrosion - speed * delta * 1.2, 0.0))
@@ -347,9 +385,13 @@ func iron(at: Vector3, speed: float, delta: float) -> void:
 	temperature[spot] += IRON_HEAT / (1.0 + carried * 3.0) * delta
 	if speed > RUSH_SPEED:
 		spread[spot] += IRON_HEAT * 0.6 * delta
-		if spread[spot] > STAIN_TEMP:
-			_stain(spot)
-	if temperature[spot] > SCORCH_TEMP:
+	var rushed := speed > RUSH_SPEED
+	var hurried := _court(StringName("stained_" + spot), rushed and spread[spot] > SPREAD_WARNING, delta)
+	if rushed and spread[spot] > STAIN_TEMP and hurried >= GRACE:
+		_stain(spot)
+	var still := speed <= CREEP_SPEED
+	var idled := _court(StringName("scorched_" + spot), still and temperature[spot] > HEAT_WARNING, delta)
+	if still and temperature[spot] > SCORCH_TEMP and idled >= GRACE:
 		_scar(StringName("scorched_" + spot), _spot_position(spot), self)
 	if temperature[spot] > FUSE_TEMP:
 		var before: float = fused[spot]

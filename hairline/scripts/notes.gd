@@ -39,6 +39,13 @@ const LINES := {
 	&"gone_mended": "You mended the cut, and far below something answered. That's the end for now.",
 }
 const SEALED := "That one's sealed. Try the tiny cut in the metal teeth, on the right."
+const WARNINGS := {
+	&"scratched": "Slow down! You'll scratch it.",
+	&"stained_crack": "Slow down! The heat is spreading.",
+	&"stained_cut": "Slow down! The heat is spreading.",
+	&"scorched_crack": "Keep moving! You'll scorch it.",
+	&"scorched_cut": "Keep moving! You'll scorch it.",
+}
 const WRONG_WAY := "Wrong way! Turn it the other way."
 const MISTAKES := {
 	&"scratched": "Too fast! That scratch is there for good, but you can carry on. Go slower.",
@@ -56,6 +63,7 @@ const MARGIN := 10.0
 const MISTAKE_TIME := 5.0
 const WARNING_TIME := 2.0       ## "Wrong way!" is up this long before the screw can wear.
 const SEALED_TIME := 3.0
+const WARNING_LINGER := 1.0     ## Long enough to read, once the danger has passed.
 const RING := 0.13              ## Around the cut, in the item's space.
 
 var step := &""
@@ -69,6 +77,8 @@ var _had_driver := false
 var _wrong_way := false         ## Tightening a tight screw, when it should open.
 var _forced := 0.0              ## How far past tight it was, last frame.
 var _warned_for := 0.0
+var _warning := &""
+var _warning_left := 0.0
 var _ironing := &""
 var _was_sealed := false        ## Before the finger came down on the crack.
 var _sealed_left := 0.0
@@ -132,15 +142,24 @@ func _process(delta: float) -> void:
 		create_tween().tween_property(self, "rotation:z", -0.008, 0.3).set_trans(Tween.TRANS_BACK)
 	_watch_screw(delta)
 	_watch_iron(delta)
+	_warning_left -= delta
+	if item.risk() != &"":
+		_warning = item.risk()
+		_warning_left = WARNING_LINGER
 	_label.text = _words()
 	_pulse_ring()
 	_shine()
 
 
-## What the paper says now: a mistake first, then a warning, then the step.
+## What the paper says now: a danger that can still be helped comes first, then a
+## mistake, then a warning, then the step.
 func _words() -> String:
+	if item.risk() != &"":
+		return WARNINGS[item.risk()]
 	if _mistake_left > 0.0:
 		return MISTAKES[_mistake]
+	if _warning_left > 0.0:
+		return WARNINGS[_warning]
 	if _wrong_way:
 		return WRONG_WAY
 	return _sealed_line() if _sealed_left > 0.0 else _line()
@@ -333,4 +352,5 @@ func _on_tune_finished(complete: bool) -> void:
 
 func _on_scarred(kind: StringName) -> void:
 	_mistake = kind
+	_warning_left = 0.0
 	_mistake_left = MISTAKE_TIME
