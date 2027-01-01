@@ -50,6 +50,41 @@ window.fetch = (url, options) => {
 		return new Response(whole, { headers: { 'Content-Type': 'application/wasm' } });
 	});
 };
+
+// Startup state, readable from the console.
+window.boot = { storage: 'checking', audio: 'locked', error: '' };
+
+// Godot waits forever on storage that never answers, and aborts if it is absent.
+// Ask first; anything but a clean yes means saves live in memory this session.
+const storageWorks = () => new Promise((resolve) => {
+	setTimeout(resolve, 1500, false);
+	try {
+		const probe = indexedDB.open('boot-probe');
+		probe.onsuccess = () => { probe.result.close(); resolve(true); };
+		probe.onerror = () => resolve(false);
+	} catch (error) {
+		resolve(false);
+	}
+});
+
+// Audio stays suspended until the first touch inside this frame.
+const RealAudio = window.AudioContext || window.webkitAudioContext;
+const sound = [];
+window.AudioContext = class extends RealAudio {
+	constructor(...options) {
+		super(...options);
+		sound.push(this);
+		if (boot.audio === 'locked') super.suspend();
+	}
+	resume() { return boot.audio === 'locked' ? Promise.resolve() : super.resume(); }
+};
+// iOS only counts the end of a touch, so listen to both ends.
+for (const gesture of ['pointerdown', 'pointerup', 'touchend', 'keydown']) {
+	window.addEventListener(gesture, () => {
+		boot.audio = 'unlocked';
+		for (const context of sound) if (context.state !== 'running') context.resume();
+	}, true);
+}
 </script>
 <script src="$GODOT_URL"></script>
 <script>
@@ -68,6 +103,7 @@ fit();
 window.addEventListener('resize', fit);
 
 function fail(reason) {
+	boot.error = String(reason);
 	document.getElementById('wait').hidden = true;
 	const note = document.getElementById('fail');
 	note.hidden = false;
@@ -79,10 +115,12 @@ const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 if (missing.length) {
 	fail(missing.join(' '));
 } else {
-	new Engine(config).startGame({
-		onProgress(loaded, total) {
+	storageWorks().then((works) => {
+		boot.storage = works ? 'indexeddb' : 'memory';
+		if (!works) config.persistentPaths = [];
+		return new Engine(config).startGame({ onProgress(loaded, total) {
 			if (total > 0) document.getElementById('bar').style.width = `${100 * loaded / total}%`;
-		},
+		} });
 	}).then(() => { document.getElementById('wait').hidden = true; }, (error) => fail(error.message || error));
 }
 </script>
