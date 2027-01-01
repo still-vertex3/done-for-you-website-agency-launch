@@ -40,7 +40,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if event is InputEventScreenTouch:
 		var on_screen := camera.unproject_position(global_position)
-		if event.pressed and _touch == -1 and on_screen.distance_to(event.position) < GRAB_RADIUS:
+		var away := on_screen.distance_to(event.position)
+		# The lamp often hangs beside the crank: the nearer one is meant.
+		if event.pressed and _touch == -1 and away < GRAB_RADIUS \
+				and away < item.crank_distance(event.position):
 			_touch = event.index
 			_touched = true
 			_rest = global_position

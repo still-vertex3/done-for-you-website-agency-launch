@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/music_box.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/lamp.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/pick.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/seam_iron.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/hand.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/notes.gd" id="8"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -75,3 +76,12 @@ light_energy = 5.0
 shadow_enabled = true
 spot_range = 9.0
 spot_angle = 46.0
+
+[node name="Notes" type="Node3D" parent="Camera3D" node_paths=PackedStringArray("item", "lamp", "chalk", "driver", "pick", "iron")]
+script = ExtResource("8")
+item = NodePath("../../MusicBox")
+lamp = NodePath("../../Lamp")
+chalk = NodePath("../../Chalk")
+driver = NodePath("../../Driver")
+pick = NodePath("../../Pick")
+iron = NodePath("../../SeamIron")

@@ -15,6 +15,7 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
 ├─ Bench (Node3D) [x scene]          bench.gd       order, chalk count, hand-over
 │  ├─ WorldEnvironment [x]
 │  ├─ Camera3D [x]
+│  │  └─ Notes (Node3D) [x]          notes.gd       paper note: what to do next
 │  ├─ Table (MeshInstance3D) [x]
 │  ├─ Lamp (Node3D) [x]              lamp.gd        drag, sway, raking light
 │  │  └─ SpotLight3D [x]

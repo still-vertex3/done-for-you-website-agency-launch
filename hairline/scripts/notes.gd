@@ -1,0 +1,219 @@
+class_name Notes
+extends Node3D
+## A paper note at the front of the bench that says what to do next, and a soft
+## light on the thing it means. It reads the state of the box, never a script of
+## events, so doing things early, late or out of order still gets the right line.
+## Sits under Camera3D, and never takes a touch.
+
+@export var item: MusicBox
+@export var lamp: Lamp
+@export var chalk: Chalk
+@export var driver: Driver
+@export var pick: Pick
+@export var iron: SeamIron
+
+const LINES := {
+	&"lamp": "This music box is broken. Drag the lamp down low to look it over.",
+	&"rattle": "See the scratches? Now tap the crank on the right, and listen.",
+	&"take_driver": "No tune. Something is loose inside. Tap the screwdriver to pick it up.",
+	&"unscrew": "Put a finger on the brass screw and draw circles to the left. Three turns opens it.",
+	&"tip": "Drag down on the front of the box until you can see straight into it.",
+	&"chalk_away": "Tap a bare bit of table to put the chalk down first.",
+	&"take_pick": "See the green rust, front left? Tap the thin pick to pick it up.",
+	&"scrape": "Rub slowly back and forth on the green rust. Rushing scratches the metal.",
+	&"light_crack": "Clean! There is a crack beside that post. Drag the lamp down low on the right to see it.",
+	&"take_iron": "There is the crack. Tap the iron, the tool with the glowing tip.",
+	&"fuse": "Rub along the crack, slow and steady, until it rings. Don't stop and don't rush.",
+	&"gear": "Sealed! Now drag the orange gear onto the post you cleaned, and let go.",
+	&"take_driver_close": "It's fixed. Time to close it. Tap the screwdriver.",
+	&"close": "Circle the screw to the right until the lid drops, then lift your finger.",
+	&"tighten": "Circle the screw to the right until it's snug. Stop if it creaks.",
+	&"crank": "Tap the crank, and listen.",
+	&"choice": "One note is missing. Someone cut it on purpose. You can stop here, or open the box to mend it.",
+	&"light_cut": "Drag the lamp down low on the left, and look closely at the metal teeth.",
+	&"take_iron_cut": "There: one tiny cut. Tap the iron to mend it, or close the box to leave it.",
+	&"mend": "Rub along the cut, short and steady. This can't be undone.",
+	&"end": "Every note plays, and something inside woke up. That's the end for now. Reload to play again.",
+}
+const MISTAKES := {
+	&"scratched": "Too fast! That scratch is there for good, but you can carry on. Go slower.",
+	&"stripped": "Too tight! The screw is worn for good. It still turns, only slower.",
+	&"scorched_crack": "Too slow! It scorched. That mark stays, but you can carry on. Keep moving.",
+	&"scorched_cut": "Too slow! It scorched. That mark stays, but you can carry on. Keep moving.",
+	&"stained_crack": "Too fast! The heat spread and stained it for good. Carry on, a bit slower.",
+	&"stained_cut": "Too fast! The heat spread and stained it for good. Carry on, a bit slower.",
+	&"warped": "The heat bent the gear. The tune will limp now, but it will still play.",
+}
+
+const DEPTH := 2.0              ## In front of the camera, nearer than the bench.
+const PAPER := Vector2(700, 112) ## Screen pixels.
+const MARGIN := 10.0
+const MISTAKE_TIME := 5.0
+
+var step := &""
+
+var _looked := false
+var _rattled := false
+var _missing_heard := false
+var _full_heard := false
+var _mistake := &""
+var _mistake_left := 0.0
+var _clock := 0.0
+var _label: Label3D
+var _paper: MeshInstance3D
+var _glint: OmniLight3D
+
+
+func _ready() -> void:
+	_paper = MeshInstance3D.new()
+	_paper.mesh = QuadMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.83, 0.76, 0.62)
+	_paper.material_override = material
+	_paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_paper)
+	_label = Label3D.new()
+	_label.font = preload("res://fonts/PatrickHand-Regular.ttf")
+	_label.font_size = 36
+	_label.line_spacing = -6.0
+	_label.outline_size = 0
+	_label.modulate = Color(0.14, 0.09, 0.06)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.width = PAPER.x - 36.0
+	_label.position.z = 0.002
+	_label.render_priority = 1
+	add_child(_label)
+	_glint = OmniLight3D.new()
+	_glint.light_color = Color(1.0, 0.88, 0.6)
+	_glint.omni_range = 1.1
+	_glint.top_level = true
+	add_child(_glint)
+	item.tune_finished.connect(_on_tune_finished)
+	item.scarred.connect(_on_scarred)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	_mistake_left -= delta
+	_looked = _looked or lamp.global_position.y < 1.2
+	_lie_at_bottom()
+	var next := _next_step()
+	if next != step:
+		step = next
+		# The note is swapped for another: a small lift and settle.
+		rotation.z = 0.05
+		create_tween().tween_property(self, "rotation:z", -0.008, 0.3).set_trans(Tween.TRANS_BACK)
+	_label.text = MISTAKES[_mistake] if _mistake_left > 0.0 else LINES[step]
+	_shine()
+
+
+func _next_step() -> StringName:
+	if not _looked and not item.is_open:
+		return &"lamp"
+	if not _rattled and not item.is_open and item.screw_out == 0.0 and not driver.in_hand:
+		return &"rattle"
+	if item.fused[&"crack"] < 1.0 or not item.gear_seated:
+		return _repair_step()
+	if item.fused[&"cut"] >= 1.0:
+		return &"end" if _full_heard else _closing_step()
+	if not _missing_heard:
+		return _closing_step()
+	return _cut_step() if item.is_open else &"choice"
+
+
+func _repair_step() -> StringName:
+	if not item.is_open:
+		return &"unscrew" if driver.in_hand else &"take_driver"
+	if not item.gear_seated and item.corrosion > 0.05:
+		if not _sees(MusicBox.SPINDLE):
+			return _tip()
+		return &"scrape" if pick.in_hand else &"take_pick"
+	if item.fused[&"crack"] < 1.0:
+		if not _sees(MusicBox.CRACK):
+			return _tip()
+		if not item.is_seam_lit(&"crack"):
+			return &"light_crack"
+		return &"fuse" if iron.in_hand else &"take_iron"
+	if chalk.in_hand:
+		return &"chalk_away"
+	return &"gear"
+
+
+func _closing_step() -> StringName:
+	if not driver.in_hand and (item.is_open or item.screw_out > 0.3):
+		return &"take_driver_close"
+	if item.is_open:
+		return &"close"
+	return &"tighten" if item.screw_out > 0.1 and driver.in_hand else &"crank"
+
+
+func _cut_step() -> StringName:
+	if not _sees(MusicBox.CUT):
+		return _tip()
+	if not item.is_seam_lit(&"cut"):
+		return &"light_cut"
+	return &"mend" if iron.in_hand else &"take_iron_cut"
+
+
+func _tip() -> StringName:
+	return &"chalk_away" if chalk.in_hand else &"tip"
+
+
+## The same test the tools use: open to the eye, with no wall in the way.
+func _sees(spot: Vector3) -> bool:
+	var eye := get_viewport().get_camera_3d().global_position
+	var at := item.to_global(spot)
+	var hit := item.surface_at(eye, eye.direction_to(at))
+	return hit.is_empty() or eye.distance_to(hit.parent.to_global(hit.point)) \
+			> eye.distance_to(at) - 0.1
+
+
+## Where the light falls: on the tool to take, or the place to use it.
+func _shine() -> void:
+	var at := Vector3.INF
+	match step:
+		&"lamp", &"light_crack", &"light_cut":
+			at = lamp.global_position
+		&"rattle", &"crank":
+			at = item.to_global(MusicBox.CRANK)
+		&"take_driver", &"take_driver_close":
+			at = driver.to_global(Vector3(0, 0.45, 0))
+		&"unscrew", &"close", &"tighten":
+			at = item.screw_transform().origin
+		&"take_pick":
+			at = pick.to_global(Vector3(0, 0.4, 0))
+		&"scrape":
+			at = item.to_global(MusicBox.SPINDLE)
+		&"take_iron", &"take_iron_cut":
+			at = iron.to_global(Vector3(0, 0.45, 0))
+		&"gear":
+			at = item.gear.global_position
+	_glint.visible = at != Vector3.INF
+	if _glint.visible:
+		var eye := get_viewport().get_camera_3d().global_position
+		_glint.global_position = at + at.direction_to(eye) * 0.45
+		# Gentler inside the box, where it would bleach the colours it points to.
+		var strength := 0.3 if step in [&"scrape", &"gear"] else 1.0
+		_glint.light_energy = strength * (1.5 + 1.2 * sin(_clock * 4.0))
+
+
+func _lie_at_bottom() -> void:
+	var camera := get_viewport().get_camera_3d()
+	var screen := get_viewport().get_visible_rect().size
+	var pixel := 2.0 * DEPTH * tan(deg_to_rad(camera.fov) / 2.0) / screen.x
+	position = Vector3(0, (-screen.y / 2.0 + MARGIN + PAPER.y / 2.0) * pixel, -DEPTH)
+	_paper.scale = Vector3(PAPER.x * pixel, PAPER.y * pixel, 1.0)
+	_label.pixel_size = pixel
+
+
+func _on_tune_finished(complete: bool) -> void:
+	_rattled = true
+	if item.gear_seated:
+		_full_heard = complete
+		_missing_heard = not complete
+
+
+func _on_scarred(kind: StringName) -> void:
+	_mistake = kind
+	_mistake_left = MISTAKE_TIME

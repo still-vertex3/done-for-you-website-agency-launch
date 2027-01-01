@@ -143,14 +143,20 @@ func turn(amount: Vector2) -> void:
 
 
 func _crank_at(screen_position: Vector2) -> bool:
+	return crank_distance(screen_position) < 80.0
+
+
+## Pixels from the crank, or INF while the box hides it.
+func crank_distance(screen_position: Vector2) -> float:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
-		return false
+		return INF
 	var crank := to_global(CRANK)
 	var hidden_behind_box := crank.distance_to(camera.global_position) \
 			> global_position.distance_to(camera.global_position) + 0.5
-	return not hidden_behind_box \
-			and camera.unproject_position(crank).distance_to(screen_position) < 80.0
+	if hidden_behind_box:
+		return INF
+	return camera.unproject_position(crank).distance_to(screen_position)
 
 
 # --- Tool contact ------------------------------------------------------------
