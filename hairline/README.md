@@ -11,7 +11,7 @@ that runs on Android and iPhone. It needs Godot's Web export templates.
 ## Node tree (`[x]` = built)
 
 ```
-Main (Node)                          main.gd        bench <-> downtime, no menu
+Main (Node) [x]                      main.gd        scenes in order, fades, saved progress
 ├─ Bench (Node3D) [x scene]          bench.gd       order, chalk count, hand-over
 │  ├─ WorldEnvironment [x]
 │  ├─ Camera3D [x]
@@ -33,8 +33,6 @@ Main (Node)                          main.gd        bench <-> downtime, no menu
    ├─ Noodles [x sketch]             noodles.gd       overheard + request + plot shift
    ├─ Bunk
    └─ Wash
-
-Autoload: Ship (ship.gd)             saved results, heard clues, ending
 ```
 
 Tools join the `hand_tools` group and have `put_down()`, so only one is held at once.
@@ -42,10 +40,15 @@ Touches are offered bottom of the tree first: keep Lamp last, MusicBox first.
 
 Shared: `tones.gd` (all sound), `caption.gd` (speech and notes), `figure.gd` (people).
 
+The game starts at `scenes/main.tscn`: music box, noodles, night lamp. It saves to
+`user://story.cfg` as each scene ends. Add `#new` to the web link to start over.
+Scenes opened by themselves never read or write the save.
+
+`scenes/bench.tscn` runs alone with F6, or `#music-box` on the web link.
 `scenes/noodles.tscn` runs alone: play it in Godot with F6, or add `#noodles` to the web link.
 Taking the lamp there leads on to `scenes/night_lamp.tscn` (by itself: F6, or `#night-lamp`).
 That scene is `bench.tscn` with the music box swapped for the night lamp (`night_lamp.gd`),
 its own note (`night_notes.gd`), the frost cloth, and the cook as the owner.
 
-Endings come from the returned items' `connected` flags: nearly all = connected
+Endings will come from the returned items' `connected` flags (saved as `returned`): nearly all = connected
 ship, nearly none = silent, mixed = selective.

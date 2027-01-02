@@ -1,11 +1,12 @@
 class_name Noodles
 extends Node3D
-## Day 1, the noodle counter. It leads on to the night lamp; nothing links here yet.
+## Day 1, the noodle counter. It leads on to the night lamp.
 ## The bowl is the clock: every mouthful moves the talk on. You hear whoever
 ## your stool faces. Whichever way you turn, you leave with all three beats:
 ## something overheard, a request, and a shift in the main plot.
 
 signal finished(beats: Array[StringName])
+signal left                     ## The lamp is in hand, and the line has been read.
 
 const BEATS: Array[StringName] = [&"overheard", &"request", &"plot"]
 const MEDICS := &"medics"
@@ -163,8 +164,15 @@ func _take_lamp() -> void:
 	var take := create_tween().set_parallel()
 	take.tween_property(_lamp, "position", _lamp.position + Vector3(0, 0.5, 0.6), 0.5)
 	take.chain().tween_interval(1.7)
-	take.chain().tween_callback(get_tree().change_scene_to_file.bind(BENCH))
+	take.chain().tween_callback(_leave)
 	finished.emit(beats)
+
+
+## By itself it goes straight to the lamp. In the story, main.gd sees to that.
+func _leave() -> void:
+	left.emit()
+	if get_tree().current_scene == self:
+		get_tree().change_scene_to_file(BENCH)
 
 
 # --- Construction from primitives --------------------------------------------

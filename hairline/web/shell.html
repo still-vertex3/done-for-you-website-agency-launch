@@ -128,8 +128,10 @@ function fail(reason) {
 
 const config = $GODOT_CONFIG;
 // Add one of these to the link to open that scene by itself.
-const scene = { '#noodles': 'noodles', '#night-lamp': 'night_lamp' }[location.hash];
+const scene = { '#music-box': 'bench', '#noodles': 'noodles', '#night-lamp': 'night_lamp' }[location.hash];
 if (scene) config.args = [`res://scenes/${scene}.tscn`];
+// Or this, to forget the saved game and start the story over.
+if (location.hash === '#new') config.args = ['--', '--new'];
 const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 if (missing.length) {
 	fail(missing.join(' '));

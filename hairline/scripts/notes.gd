@@ -38,6 +38,7 @@ const LINES := {
 	&"gone_left": "You left the cut alone, and the ship heard nothing. That's the end for now.",
 	&"gone_mended": "You mended the cut, and far below something answered. That's the end for now.",
 }
+const THE_END := "That's the end for now."
 const SEALED := "That one's sealed. Try the tiny cut in the metal teeth, on the right."
 const WARNINGS := {
 	&"scratched": "Slow down! You'll scratch it.",
@@ -67,6 +68,7 @@ const WARNING_LINGER := 1.0     ## Long enough to read, once the danger has pass
 const RING := 0.13              ## Around the cut, in the item's space.
 
 var step := &""
+var onward := THE_END           ## Said last instead, if the story goes on from here.
 
 var _looked := false
 var _rattled := false
@@ -162,7 +164,7 @@ func _words() -> String:
 		return WARNINGS[_warning]
 	if _wrong_way:
 		return WRONG_WAY
-	return _sealed_line() if _sealed_left > 0.0 else _line()
+	return _sealed_line() if _sealed_left > 0.0 else _line().replace(THE_END, onward)
 
 
 func _sealed_line() -> String:
