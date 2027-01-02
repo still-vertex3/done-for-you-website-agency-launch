@@ -1,0 +1,46 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/bench.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/night_lamp.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/frost_cloth.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/night_notes.gd" id="4"]
+
+[node name="NightLampBench" instance=ExtResource("1")]
+
+[node name="Notes" parent="Camera3D" index="0" node_paths=PackedStringArray("cloth", "item", "lamp", "chalk", "driver", "pick", "iron", "hand_off")]
+script = ExtResource("4")
+cloth = NodePath("../../FrostCloth")
+item = NodePath("../../MusicBox")
+lamp = NodePath("../../Lamp")
+chalk = NodePath("../../Chalk")
+driver = NodePath("../../Driver")
+pick = NodePath("../../Pick")
+iron = NodePath("../../SeamIron")
+hand_off = NodePath("../../HandOff")
+
+[node name="MusicBox" parent="." index="3"]
+script = ExtResource("2")
+
+[node name="Hand" parent="." index="8"]
+process_mode = 4
+
+[node name="FrostCloth" type="Node3D" parent="." index="9" node_paths=PackedStringArray("item")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.12, -1.24, 2.08)
+script = ExtResource("3")
+item = NodePath("../MusicBox")
+
+[node name="HandOff" parent="." index="11"]
+coat = Color(0.6, 0.24, 0.14, 1)
+hair = Color(0.5, 0.48, 0.46, 1)
+height = 1.0
+voice = 0.34
+held_at = Vector3(0, -0.74, 0.95)
+arrives = {
+false: "Not a flicker! Bed nine will sleep tonight, and so will the whole ward.",
+true: "Not a flicker! Hold on. Did it just wink at me, all blue?"
+}
+takes = {
+false: "Just a lamp, doing what a lamp should. Your noodles are free.",
+true: "There it goes again. Like it's listening to me. Well, your noodles are free."
+}
+scarred = "It's picked up a mark. So has my best pan, and that still cooks."
